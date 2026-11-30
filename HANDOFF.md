@@ -1,3 +1,16 @@
+# Jev · 2026-11-30 晚：合并收口交接
+
+> 四库总入口见 TangVarie/truth-vault 的 [docs/handoff-2026-11-22-four-repos.md](https://github.com/TangVarie/truth-vault/blob/main/docs/handoff-2026-11-22-four-repos.md) 与 11-30 晚收口交接 `docs/handoff-2026-11-30-merge-closeout.md`（若还没合入 `main`，看 TV 对应交接 PR）；统一待办与决定只看 TV 的 [OPEN-ITEMS.md](https://github.com/TangVarie/truth-vault/blob/main/OPEN-ITEMS.md) 和 [DECISIONS.md](https://github.com/TangVarie/truth-vault/blob/main/DECISIONS.md)。
+
+- **#45 已收口（`15:05:57 UTC`，Squash）**：`.github/workflows/external-corpus.yml` 抓取 job 上限由 40 分钟调到 60 分钟（S-18），同步更新 `tests/test_cover_pilot_workflow.py` 注释（测试本身动态读取 `timeout-minutes` 校验封面试点拒跑窗口，CI 全绿，Codex 无发现）。
+  - 合并后 `main` SHA：**`41191e131788e86ffb3aa3af20cdbc79f7ffc0a8`**。
+  - **为什么用 Squash**：原分支 `claude/awesome-heisenberg-7j6ipe` 历史里夹过 2 条临时排查提交（`TEMP: TikHub search parameter probe`）和 2 条 revert，Squash 避免它们进入 `main` 历史。
+  - **部署核验**：Railway 服务 `judge`（`judge-production-601c.up.railway.app`）已于 `15:06:54 UTC` 重新部署并 `success`；本仓当前无其他 Open PR。
+- **跨仓同步背景**：同日 15:00 UTC 后其余 4 个 PR（`autowriter#185` `36880a0`、`autowriter#186` `b3c09ad`、`truth-vault#323` `1243ab2`、`truth-vault#324` `9118082`）也已全部 Squash 合入并部署成功；`linkcheck` cron 在 `13:52 UTC` 闪崩一次但 `13:55 UTC` 已自动恢复。
+- **合并本交接 PR 注意**：本仓没配 watch paths，合并纯文档 PR 也会触发 Railway `judge` 重启，请在 15:00 UTC 后、避开夜跑调 Jev 时合并。
+
+---
+
 # Jev · 2026-11-18：I-35 封面试点（手动 workflow `cover-pilot`）
 
 TV 里没有飞书首图的 310 篇爆帖，封面能不能从发布链接经 TikHub 详情接口拿到（TV [OPEN-ITEMS I-35](https://github.com/TangVarie/truth-vault/blob/main/OPEN-ITEMS.md)、[docs/33 第 7 节](https://github.com/TangVarie/truth-vault/blob/main/docs/33-first-image-trial.md)）。owner 11-18 同意先花约 0.7 元试 10 篇。本仓加了一条只能手动点的命令和 workflow：`plan`（默认，只读 TV、不花钱）、`rehearse`（假服务上空跑全流程、不花钱）、`run`（最多 10 次详情、0.75 元，写死在代码里；confirm=I-35、只在 main；git tag `cover-pilot-i35-run-claimed` 认领唯一一次；周一、周四 02:00–13:00 UTC 拒跑）。不加任何新密钥或环境变量，不写库，定时任务不变，产物只有计数。合并会让 Railway 重启 Jev 服务（服务代码没变），别在夜跑调 Jev 的时候合。**还没跑**：合并后先 `plan`、再 `rehearse`、再 `run`，结果填进 [docs/cover-pilot-2026-11-18.md](docs/cover-pilot-2026-11-18.md)「结果」，再开 TV 只改文档的 PR 更新 I-35。
