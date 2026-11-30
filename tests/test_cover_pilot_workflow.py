@@ -109,7 +109,7 @@ def _cron_starts():
 
 
 def test_crawl_window_covers_every_scheduled_external_corpus_run():
-    """external-corpus 和试点共用一个 TikHub 账户：它的每次定时起跑（加上 GitHub 定时最常见的几十分钟延迟和它 40 分钟的上限）
+    """external-corpus 和试点共用一个 TikHub 账户：它的每次定时起跑（加上 GitHub 定时最常见的几十分钟延迟和它 timeout-minutes 的上限）
     都要落在拒跑窗口里。那边改了 cron，这里就红，逼着一起改 CRAWL_DAYS / CRAWL_HOURS。"""
     starts = _cron_starts()
     assert starts

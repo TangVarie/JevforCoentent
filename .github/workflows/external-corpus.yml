@@ -28,7 +28,7 @@ concurrency:
 jobs:
   crawl:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60   # 11-30 抓取那一步用了 30 分 17 秒（11-27 补跑 33.5 分钟）：TikHub 慢的时候 40 分钟不够，超时 = cache 不存、库不写、钱白花（S-18）
     env:
       TIKHUB_API_KEY: ${{ secrets.TIKHUB_API_KEY }}
       TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
