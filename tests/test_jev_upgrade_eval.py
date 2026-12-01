@@ -82,7 +82,8 @@ def prepared(contract_path):
 def with_amendment(contract_path, drop):
     c = json.loads(contract_path.read_text())
     c["sample_amendment"] = {"recorded_utc": "2026-12-01T00:00:00Z", "dropped_ids": drop,
-                             "kept_count": len(rows()) - len(drop), "reason": "合成：这几行生产里没了"}
+                             "kept_count": len(rows()) - len(drop), "reason": "合成：这几行生产里没了",
+                             "kept_rows": {r["comment_id"]: U.pinned_fields(r) for r in rows() if r["comment_id"] not in drop}}
     return write(contract_path, c)
 
 
@@ -120,6 +121,8 @@ def test_production_contract_binds_d112_and_is_registered_as_d192():
     am = c["sample_amendment"]   # D-192 补记：三条 OKMAN 评论 10-15 之后从生产删了
     assert am["kept_count"] == 37 and len(am["dropped_ids"]) == 3
     assert all(i.startswith("OKMAN_") for i in am["dropped_ids"])
+    from collections import Counter   # 品类 = D-112 冻结配额 14/14/12 减去去掉的 3 条处方药
+    assert Counter(v["category"] for v in am["kept_rows"].values()) == {"OTC药": 14, "保健品": 14, "处方药": 9}
 
 
 def test_real_baseline_on_the_37_kept_rows():
@@ -133,7 +136,8 @@ def test_real_baseline_on_the_37_kept_rows():
     assert s["gating"]["agreement"] == 138 and s["gating"]["resolved_cells"] == 148 and s["gating"]["ambiguous"] == 18
 
 
-@pytest.mark.parametrize("bad", [{"dropped_ids": ["nope"]}, {"kept_count": 99}, {"reason": ""}, {"dropped_ids": []}])
+@pytest.mark.parametrize("bad", [{"dropped_ids": ["nope"]}, {"kept_count": 99}, {"reason": ""}, {"dropped_ids": []},
+                                 {"kept_rows": {}}, {"kept_rows": None}])
 def test_a_malformed_amendment_is_refused(contract_path, bad):
     drop = [rows()[0]["comment_id"]]
     c = json.loads(with_amendment(contract_path, drop).read_text())
@@ -156,6 +160,28 @@ def test_fetch_kept_rereads_only_kept_rows_and_still_checks_md5(contract_path):
         U.fetch_kept(base, url="x", key="y", get=lambda t, p: tables[t])
 
 
+@pytest.mark.parametrize("field,value", [("comment_role", "贴主"), ("category", "教育"), ("title", "后来补上的标题")])
+def test_pinned_prompt_fields_that_drift_are_refused(contract_path, field, value):
+    drop = [rows()[0]["comment_id"]]
+    c, base, doc, baseline = prepared(with_amendment(contract_path, drop))
+    pinned = c["sample_amendment"]["kept_rows"]
+    tables = tables_without(drop)
+    U.fetch_kept(copy_base(base), url="x", key="y", get=lambda t, p: tables[t], pinned=pinned)   # 原样能过
+    if field == "comment_role":
+        tables["comments"][0]["comment_role"] = "素人" if tables["comments"][0]["comment_role"] == value else value
+    elif field == "title":
+        tables["notes"][0]["title"] = value
+    else:
+        for p in tables["projects"]:
+            p["category"] = value
+    with pytest.raises(ValueError, match="prompt fields drifted"):
+        U.fetch_kept(copy_base(base), url="x", key="y", get=lambda t, p: tables[t], pinned=pinned)
+
+
+def copy_base(base):
+    return json.loads(json.dumps(base, ensure_ascii=False))
+
+
 def test_the_amended_run_compares_only_kept_rows(contract_path, tmp_path):
     drop = [rows()[0]["comment_id"]]
     path = with_amendment(contract_path, drop)
@@ -172,7 +198,8 @@ def test_validate_mode_end_to_end_makes_no_model_call(contract_path, tmp_path, m
     tables = tables_without(drop)
     real = U.fetch_kept
     monkeypatch.setattr(U, "CONTRACT", path)
-    monkeypatch.setattr(U, "fetch_kept", lambda base, url, key: real(base, url=url, key=key, get=lambda t, p: tables[t]))
+    monkeypatch.setattr(U, "fetch_kept", lambda base, url, key, pinned: real(base, url=url, key=key, pinned=pinned,
+                                                                           get=lambda t, p: tables[t]))
     monkeypatch.setattr(U, "JevClient", lambda *a, **k: pytest.fail("validate must not build a Jev client"))
     monkeypatch.setenv("SUPABASE_URL", "x")
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "y")

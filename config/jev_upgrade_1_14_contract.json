@@ -23,7 +23,195 @@
       "OKMAN_phase1_recvrd83rmz4FY_c7"
     ],
     "kept_count": 37,
-    "reason": "Found by the first validate run (Actions run 46623592057, 12-01, before any jev-1.14.0 call): these three OKMAN comments are no longer in truth_vault.comments; they were deleted after the 10-15 freeze. Two have identical text under other posts, but those rows existed before 10-16 and are different comments, so nothing is substituted. The 40-row sample sha256 can no longer be reproduced. The comparison uses the 37 rows that still exist, each still matching its frozen md5 (comment text and post prefix); the human reference and 1.13's archived answers are restricted to the same 37 (1.13 on them: gating 138/148, ambiguous 18). D-112 thresholds and the 3-cell margin are unchanged, so 1.14 needs at least 135/148. The rule is mechanical (rows gone from production), fixed before any 1.14 answer exists."
+    "reason": "Found by the first validate run (Actions run 46623592057, 12-01, before any jev-1.14.0 call): these three OKMAN comments are no longer in truth_vault.comments; they were deleted after the 10-15 freeze. Two have identical text under other posts, but those rows existed before 10-16 and are different comments, so nothing is substituted. The 40-row sample sha256 can no longer be reproduced. The comparison uses the 37 rows that still exist, each still matching its frozen md5 (comment text and post prefix); the human reference and 1.13's archived answers are restricted to the same 37 (1.13 on them: gating 138/148, ambiguous 18). D-112 thresholds and the 3-cell margin are unchanged, so 1.14 needs at least 135/148. The rule is mechanical (rows gone from production), fixed before any 1.14 answer exists. Codex review on JevforCoentent#49 pointed out that title, comment_role and category also reach the model and are not covered by the frozen md5s; they cannot be proven equal to 10-15 (notes.updated_at was bumped by the daily sync for all 37 rows, comments have no update timestamp). So before any 1.14 call they are pinned per row as of 12-01 in kept_rows and checked on every re-read: all 37 notes.title are NULL (the title is cut from the post prefix, which the frozen md5 covers), roles are 36 素人 / 1 贴主, and categories are OTC药 14 / 保健品 14 / 处方药 9, which is exactly D-112's frozen quota 14/14/12 minus the three dropped 处方药 rows.",
+    "kept_rows_pinned_utc": "2026-12-01T10:40:00Z",
+    "kept_rows": {
+      "NRT_phase2_recuYXUhTuPP0p_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase3_recv0rz7EHeapg_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase2_recuXkwGJK2Qvv_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase3_recv18huoy8ovf_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase2_recuXYBYBcNOOp_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase3_recv0whF4cwFy4_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "LNKT_phase1_recvsUIA0MInHr_hefb060293361_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "LNKT_phase1_recvu2v3C8PWPh_h44bdee024342_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase3_recv1vrL72s3K7_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "LNKT_phase1_recvs34tDOAJNo_h52c488e05bdf_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase3_recv18huoyoJua_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "LNKT_phase1_recvtbKH2RwDcz_h8fa34aa36fcd_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "LNKT_phase1_recvs34tDORhG5_h847b2d91ce8d_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase2_recuYXUhTu8tjU_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NUC_phase1_recv3K4xf0ALFN_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "SPX_phase1_recvqVAd4GWfST_hb031bce646c5_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv2xd6lzMOEj_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv3UT9F1yI58_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv46L7dYe6Ko_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv1nDNcce4cC_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv3WcbrVtjk1_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv2YL0GQg2Tz_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv4M1Vyak2lZ_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv47G0uFLfgS_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv4ZeTmz1MP4_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv3G0QHWEPNT_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv3RoQTa17im_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv59erAa3i0b_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "OKMAN_phase1_recvmpA0N0SjFH_h53d06a6ac147_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvmpA0N05o4A_h4317d06a0126_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvnBzfdUJKQP_h8a29aede9bfe_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvnBzfdU4nzS_hac2074433509_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "贴主",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvnUQdR5IVrC_h8dead82ad91c_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvqtis0iFQJ9_h2c70891c9c32_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvsE8E0MPxfg_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvqtis0izcn1_hd09f614929bb_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvoyQzJgWhCn_h66ba7dcb7e6d_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      }
+    }
   },
   "non_inferiority": {
     "gating_agreement_net_loss_max": 3,

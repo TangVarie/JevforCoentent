@@ -40,6 +40,13 @@ from scripts.backfill_comments import post_for, state_reader  # noqa: E402
 CONTRACT = E.ROOT / "config/jev_upgrade_1_14_contract.json"
 VERSION = "jev-upgrade-eval-v1"
 PINNED = re.compile(r"^jev-\d+\.\d+\.\d+$")   # 只认钉死的版本号；jev-latest / jev-preview 这种别名会漂
+# 进模型、但冻结 md5 没覆盖的字段（state_reader 用标题和角色，post_for 用品类定口径）；收窄样本时逐行钉住
+PINNED_FIELDS = ("title_md5", "comment_role", "category")
+
+
+def pinned_fields(row: dict) -> dict:
+    return {"title_md5": hashlib.md5((row.get("title") or "").encode("utf-8")).hexdigest(),
+            "comment_role": row.get("comment_role"), "category": row.get("category")}
 
 
 def registration_problems(c: dict) -> list:
@@ -73,6 +80,10 @@ def load_contract(path: Path = None, *, for_run: bool = False) -> tuple:
         if (not drop or len(set(drop)) != len(drop) or not set(drop) <= set(ids)
                 or amendment.get("kept_count") != len(ids) - len(drop) or not str(amendment.get("reason") or "").strip()):
             raise ValueError("sample_amendment must name existing sample ids, the kept count and a reason")
+        pinned = amendment.get("kept_rows") or {}
+        if (list(pinned) != [i for i in ids if i not in set(drop)]
+                or any(set(v) != set(PINNED_FIELDS) for v in pinned.values())):
+            raise ValueError("sample_amendment.kept_rows must pin title_md5 / comment_role / category for every kept row, in sample order")
     if for_run and registration_problems(c):
         raise ValueError("not registered yet, no model call: " + ", ".join(registration_problems(c)))
     return c, base
@@ -119,9 +130,14 @@ def amend(c: dict, base: dict, doc: dict, baseline: dict) -> tuple:
     return base2, doc2, {i: baseline[i] for i in keep}
 
 
-def fetch_kept(base: dict, *, url: str, key: str, get=None) -> list:
-    """从生产重读样本。收窄过的样本没有冻结 sha256：先按重读出来的行算一个填进去，id / 顺序 / 行形状 / 每行 md5 照常逐条核。"""
+def fetch_kept(base: dict, *, url: str, key: str, get=None, pinned: dict = None) -> list:
+    """从生产重读样本。收窄过的样本没有冻结 sha256：先按重读出来的行算一个填进去，id / 顺序 / 行形状 / 每行 md5 照常逐条核；
+    pinned（sample_amendment.kept_rows）给了的话，标题 md5、评论角色、品类也逐行核，对不上就拒。"""
     def verify(rows, contract):
+        if pinned is not None:
+            for r in rows:
+                if pinned_fields(r) != pinned.get(r["comment_id"]):
+                    raise ValueError(f"prompt fields drifted since they were pinned for {r['comment_id']}")
         if contract["sample"]["sha256"] is None:
             contract["sample"]["sha256"] = hashlib.sha256(G.canonical_sample_bytes(rows)).hexdigest()
         return G.verify_sample(rows, contract)
@@ -273,7 +289,7 @@ def main(argv=None):
                                     [{"comment_id": i} for i in base["sample"]["ids"]], C.candidate())
         baseline = load_baseline(c, base, full_doc)
         base, doc, baseline = amend(c, base, full_doc, baseline)
-        rows = fetch_kept(base, url=url, key=key)
+        rows = fetch_kept(base, url=url, key=key, pinned=(c.get("sample_amendment") or {}).get("kept_rows"))
         a.output.mkdir(parents=True, exist_ok=True)
         if a.mode == "validate":
             missing = registration_problems(c)
