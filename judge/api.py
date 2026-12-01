@@ -60,6 +60,10 @@
   写手 key 可用 GET /banks、POST /judge_draft 和两个只读评论端点（不回账本行；评论参数不接受 write / published）—— 发到服务端之外的机器上的凭据不能换来 /judge 的任意 subject、
   write=true 和带暗题的账本行（审计 A-09，codex review on #7）。没配 JUDGE_API_KEY 时默认一律 503 拒绝（fail-closed），本地开发显式设 JUDGE_ALLOW_ANONYMOUS=1。
 /health 不鉴权（Railway 探活），只回布尔与题库名，不回密钥。Jev 密钥不出服务端；调用方自己 fail-open。
+  另回 auth_requests（S-21 ②）= 本进程起来以后按角色数的请求数：{since, admin, writer, writer_denied, anonymous, rejected, unconfigured}。
+  每个要鉴权的请求只记一次（在 require_any_key 里；写手 key 打 /judge、/compile_rules 被 403 的另记一次 writer_denied），/health 自己不算；
+  只有角色名和个数，不含任何 key、key 的 hash 或第几把；重新部署 / 重启就清零（since 是这个进程开始数的 UTC 时刻）。
+  第一次用到写手 key 时日志记一行「auth: writer-role key used (first since …)」，关停时记一行「auth summary: {…}」。
   另回 policy_sha256 = config/data_policy.yaml 文件字节的 sha256，和仓里 `sha256sum config/data_policy.yaml` 对得上就是同一份（J-10）。
   数据出境配置 / 暗题配置缺失或坏了（审计 11-02 F15）：服务起不来（启动时两份都先校验）；运行中 /health 每次重新校验两份，哪份坏了都回 503、ok=false、
   config_error 说清哪里坏；别的端点只在读到坏的那份时回 503，在调 Jev 之前就返回（/judge 和评论端点不读暗题配置，/banks 不读数据出境配置，
@@ -69,9 +73,13 @@ from __future__ import annotations
 
 import concurrent.futures as cf
 import hmac
+import json
+import logging
 import os
 import re
+import threading
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -127,6 +135,37 @@ def writer_keys() -> list:
     return [k.strip() for k in os.environ.get("JUDGE_WRITER_API_KEYS", "").split(",") if k.strip()]
 
 
+# 按角色数请求（S-21 ②）：本进程起来以后，每个要鉴权的请求在 require_any_key 里记一次（只记一次），/health 回显。
+# 只有角色名和个数：不记 key、不记 key 的 hash、不分是哪一把写手 key。重新部署 / 进程重启就清零，since 是这个进程开始数的时刻（UTC）。
+# 生产是单个 uvicorn 进程（Procfile 没有 --workers），所以这就是全服务的数；同步端点跑在线程池里，计数要加锁。
+AUTH_COUNTER_KEYS = ("admin", "writer", "writer_denied", "anonymous", "rejected", "unconfigured")
+_auth_lock = threading.Lock()
+_auth_counts = dict.fromkeys(AUTH_COUNTER_KEYS, 0)
+_auth_since = datetime.now(timezone.utc).isoformat(timespec="seconds")
+_auth_log = logging.getLogger("judge.auth")
+
+
+def _auth_inc(key: str) -> None:
+    with _auth_lock:
+        _auth_counts[key] += 1
+        first_writer = key == "writer" and _auth_counts[key] == 1
+    if first_writer:
+        _auth_log.warning("auth: writer-role key used (first since %s)", _auth_since)
+
+
+def auth_requests() -> dict:
+    """{"since": 本进程开始数的 UTC 时刻, admin / writer / writer_denied / anonymous / rejected / unconfigured: 个数}。
+    writer_denied = 写手 key 打到只认管理 key 的端点（403），这个请求同时也记了一次 writer。"""
+    with _auth_lock:
+        return {"since": _auth_since, **_auth_counts}
+
+
+def _reset_auth_counts_for_tests() -> None:
+    with _auth_lock:
+        for k in _auth_counts:
+            _auth_counts[k] = 0
+
+
 def _key_role(x_judge_key: Optional[str]) -> Optional[str]:
     given = (x_judge_key or "").encode("utf-8")
     if hmac.compare_digest(given, os.environ.get("JUDGE_API_KEY", "").encode("utf-8")):
@@ -141,12 +180,16 @@ def require_any_key(x_judge_key: Optional[str] = Header(default=None)) -> str:
     """管理 key 或写手 key 都过，回 "admin" / "writer"（匿名模式回 admin）。"""
     mode = auth_mode()
     if mode == "unconfigured":
+        _auth_inc("unconfigured")
         raise HTTPException(503, "JUDGE_API_KEY 未配置：服务默认拒绝所有请求；本地开发请显式设 JUDGE_ALLOW_ANONYMOUS=1")
     if mode == "anonymous":
+        _auth_inc("anonymous")          # 匿名模式按 admin 放行，但单独计数，不算进 admin
         return "admin"
     role = _key_role(x_judge_key)
     if role is None:
+        _auth_inc("rejected")
         raise HTTPException(401, "X-Judge-Key 不对")
+    _auth_inc(role)
     return role
 
 
@@ -154,6 +197,7 @@ def require_key(x_judge_key: Optional[str] = Header(default=None)) -> str:
     """只有管理 key 过：/judge 收任意 subject、能 write=true、回带全部题（含暗题）的账本行，写手 key 不该够得着（审计 A-09）。"""
     role = require_any_key(x_judge_key)
     if role != "admin":
+        _auth_inc("writer_denied")      # 这个请求在 require_any_key 里已经记过一次 writer
         raise HTTPException(403, "这把是写手 key（JUDGE_WRITER_API_KEYS），只够 /banks 和 /judge_draft（不写）；/judge 和 /compile_rules 要服务端的 JUDGE_API_KEY")
     return role
 
@@ -296,6 +340,8 @@ async def _lifespan(_app):
     # 启动先校验两份配置：坏了直接抛，uvicorn 起不来，Railway 的 /health 探活过不了，这次部署失败、旧版本照常服务。
     check_configs()
     yield
+    # 关停（Railway 重新部署时 uvicorn 收到 SIGTERM）前把本进程的按角色计数打进日志：/health 的数随进程清零，这行是备份
+    _auth_log.warning("auth summary: %s", json.dumps(auth_requests(), sort_keys=True))
 
 
 app = FastAPI(title="judge", version=__version__, lifespan=_lifespan)
@@ -313,7 +359,9 @@ async def _config_error(_request, exc):
 def health():
     mode = auth_mode()
     out = {"ok": True, "version": __version__, "banks": sorted(discover(BANKS_DIR)),
-           "auth": {"mode": mode, "required": mode == "key", "writer_keys": len(writer_keys())}, "workers": workers(),
+           "auth": {"mode": mode, "required": mode == "key", "writer_keys": len(writer_keys())},
+           "auth_requests": auth_requests(),   # S-21 ②：本进程按角色的请求数（只有角色名和个数），重新部署清零
+           "workers": workers(),
            "jev_key": bool(os.environ.get("TYPESAFE_API_KEY")), "mock": os.environ.get("JUDGE_MOCK") == "1",
            "write_enabled": bool(os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_SERVICE_ROLE_KEY")),
            "comment_tools_enabled": os.environ.get("JUDGE_COMMENT_TOOLS_ENABLED") == "1",

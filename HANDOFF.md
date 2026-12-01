@@ -1,3 +1,11 @@
+# Jev · 批 4 ②：`/health` 按 key 角色数请求（S-21 ②，12-28 读）
+
+`GET /health`（不鉴权）多了一块 `auth_requests`：`{since, admin, writer, writer_denied, anonymous, rejected, unconfigured}`。它数的是这个进程起来以后，每个要鉴权的请求用的是哪种 key：管理 key 记 `admin`，`JUDGE_WRITER_API_KEYS` 里的任何一把记 `writer`（写手 key 打 `/judge`、`/compile_rules` 被 403 的另记一次 `writer_denied`），key 不对记 `rejected`，没配 `JUDGE_API_KEY` 时记 `unconfigured`，本地匿名模式记 `anonymous`。`/health` 自己不算。只有角色名和个数，没有 key、没有 key 的 hash，也不分第几把。数在内存里，**重新部署或重启就清零**，`since` 是这个进程开始数的 UTC 时刻。日志里第一次用到写手 key 记一行 `auth: writer-role key used (first since …)`，关停时记一行 `auth summary: {…}`（Railway 似乎只留当前部署的日志，只当备份）。
+
+12-28 怎么读：① 读 `/health` 的 `auth_requests`。② 看覆盖：`since` 要不晚于 12-14；批 4 合并以后到 12-28 之间，Jev 每次合并或重新部署之前都先读一次 `/health`，把 `since` 和各个数记进 TV 的 S-21 那一行，前后几段接起来没有空档才算覆盖。③ 先看 `admin` > 0（写作台每天用管理 key 转发 `/judge_draft`）；是 0 就说明计数或部署有问题，不下结论。④ 连续 14 天以上 `writer` + `writer_denied` 都是 0：告诉 owner，建议把 judge 服务 Railway 变量里的 `JUDGE_WRITER_API_KEYS` 删掉（owner 拍板的配置改动，删完 `/health` 的 `auth.writer_keys` 读 0）。只要有一个大于 0，就留着这些 key，把数记下来。中间有没接上的空档，就从那次部署重新数 14 天，2027-01-04 周检再读。
+
+---
+
 # Jev · 2026-11-18：I-35 封面试点（手动 workflow `cover-pilot`）
 
 TV 里没有飞书首图的 310 篇爆帖，封面能不能从发布链接经 TikHub 详情接口拿到（TV [OPEN-ITEMS I-35](https://github.com/TangVarie/truth-vault/blob/main/OPEN-ITEMS.md)、[docs/33 第 7 节](https://github.com/TangVarie/truth-vault/blob/main/docs/33-first-image-trial.md)）。owner 11-18 同意先花约 0.7 元试 10 篇。本仓加了一条只能手动点的命令和 workflow：`plan`（默认，只读 TV、不花钱）、`rehearse`（假服务上空跑全流程、不花钱）、`run`（最多 10 次详情、0.75 元，写死在代码里；confirm=I-35、只在 main；git tag `cover-pilot-i35-run-claimed` 认领唯一一次；周一、周四 02:00–13:00 UTC 拒跑）。不加任何新密钥或环境变量，不写库，定时任务不变，产物只有计数。合并会让 Railway 重启 Jev 服务（服务代码没变），别在夜跑调 Jev 的时候合。**还没跑**：合并后先 `plan`、再 `rehearse`、再 `run`，结果填进 [docs/cover-pilot-2026-11-18.md](docs/cover-pilot-2026-11-18.md)「结果」，再开 TV 只改文档的 PR 更新 I-35。
