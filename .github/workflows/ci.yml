@@ -10,5 +10,11 @@ jobs:
       - run: pip install -r requirements.txt pytest
       - name: vendor 棘轮（TV 题库 / 切片器只能整份重新 vendor，不能就地改）
         run: sha256sum -c banks/vendor/SHA256SUMS || (echo "vendor 的 TV 题库/切片器被改了：只能整份重新 vendor 并更新 SHA256SUMS" && exit 1)
+      - name: TV 出处核对（按 TV_COMMIT 从 truth-vault 公开仓取那次提交，钉住的三份文件逐字节比）
+        run: |
+          C=$(python scripts/revendor_tv.py --print-commit)
+          git init -q "$RUNNER_TEMP/tv"
+          git -C "$RUNNER_TEMP/tv" fetch -q --depth=1 https://github.com/TangVarie/truth-vault.git "$C"
+          TV_ROOT="$RUNNER_TEMP/tv" python -m pytest -q tests/test_tv_vendor_alignment.py
       - run: python -m pytest -q
       - run: python -m py_compile scripts/*.py judge/*.py
