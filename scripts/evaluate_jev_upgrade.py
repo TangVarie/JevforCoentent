@@ -7,6 +7,8 @@
 调模型之前先用同一个打分函数把 1.13 的存档重算一遍，必须和 docs/comment-gate-d112/summary.json 一致，比的才是同一把尺子。
 通过 = D-112 原门槛全过 + 门槛题一致格数比 1.13 净少不超过合同里的上限 + 每次返回都写明是目标版本答的。
 通过也不等于切换：切换另开 PR，owner 验收（合同里 switch_accepted 永远是 false）。
+合同里有 sample_amendment 时（D-192 补记：生产里已删掉的样本行），只比剩下的行：样本、人工参考、1.13 存档都收窄到同一批 id，
+每行仍须对上冻结时的 md5；整批 40 行的 sha256 复现不了，summary 里记剩下这批的 sha256。
 
   python3 scripts/evaluate_jev_upgrade.py validate --output out   # 只重读样本、核对参考和 1.13 存档，不调模型
   python3 scripts/evaluate_jev_upgrade.py run --output out        # 唯一一次真实评测；合同没登记（决策号 / 授权）就拒绝
@@ -16,7 +18,9 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures as cf
+import copy
 import dataclasses
+import hashlib
 import json
 import os
 import re
@@ -62,6 +66,13 @@ def load_contract(path: Path = None, *, for_run: bool = False) -> tuple:
         raise ValueError("contract must allow exactly one live run and never accept the switch by itself")
     if int(c["non_inferiority"]["gating_agreement_net_loss_max"]) < 0:
         raise ValueError("non_inferiority margin must be >= 0")
+    amendment = c.get("sample_amendment")
+    if amendment is not None:
+        drop = amendment.get("dropped_ids") or []
+        ids = base["sample"]["ids"]
+        if (not drop or len(set(drop)) != len(drop) or not set(drop) <= set(ids)
+                or amendment.get("kept_count") != len(ids) - len(drop) or not str(amendment.get("reason") or "").strip()):
+            raise ValueError("sample_amendment must name existing sample ids, the kept count and a reason")
     if for_run and registration_problems(c):
         raise ValueError("not registered yet, no model call: " + ", ".join(registration_problems(c)))
     return c, base
@@ -92,6 +103,29 @@ def load_baseline(c: dict, base: dict, doc: dict) -> dict:
         if again[key] != archived[key]:
             raise ValueError(f"re-scoring the archived baseline does not reproduce its summary ({key})")
     return results
+
+
+def amend(c: dict, base: dict, doc: dict, baseline: dict) -> tuple:
+    """按 sample_amendment 去掉已经不在生产里的行：样本 id / md5、人工参考、1.13 存档收窄到同一批。
+    sha256 置空，由 fetch_kept 对重读出来的剩余行算出来记下（每行仍逐条对 md5）。没有 amendment 原样返回。"""
+    amendment = c.get("sample_amendment")
+    if not amendment:
+        return base, doc, baseline
+    drop = set(amendment["dropped_ids"])
+    keep = [i for i in base["sample"]["ids"] if i not in drop]
+    base2 = copy.deepcopy(base)
+    base2["sample"].update(ids=keep, count=len(keep), sha256=None, md5={i: base["sample"]["md5"][i] for i in keep})
+    doc2 = {**doc, "cases": [case for case in doc["cases"] if case["id"] not in drop]}
+    return base2, doc2, {i: baseline[i] for i in keep}
+
+
+def fetch_kept(base: dict, *, url: str, key: str, get=None) -> list:
+    """从生产重读样本。收窄过的样本没有冻结 sha256：先按重读出来的行算一个填进去，id / 顺序 / 行形状 / 每行 md5 照常逐条核。"""
+    def verify(rows, contract):
+        if contract["sample"]["sha256"] is None:
+            contract["sample"]["sha256"] = hashlib.sha256(G.canonical_sample_bytes(rows)).hexdigest()
+        return G.verify_sample(rows, contract)
+    return G.fetch_sample(base, url=url, key=key, get=get, verify=verify)
 
 
 def compare(bank, base: dict, doc: dict, old: dict, new: dict, margin: int) -> dict:
@@ -213,6 +247,7 @@ def run(c: dict, base: dict, rows: list, doc: dict, baseline: dict, output: Path
                    baseline_model=c["baseline"]["model"], model=bank.model, answered_models=answered,
                    bank_sha256=bank.sha256, sample_sha256=base["sample"]["sha256"],
                    reference_sha256=base["reference"]["sha256"], live=not client.mock, model_calls=calls,
+                   sample_count=len(base["sample"]["ids"]), sample_amendment=c.get("sample_amendment"),
                    status="evaluation_complete" if complete else "evaluation_incomplete",
                    comparison=comparison, upgrade={"passed": not reasons, "reasons": reasons}, switch_accepted=False)
     E.save_json(output / "answers.json", {"decision": c["decision"], "model": bank.model, "results": results})
@@ -233,17 +268,23 @@ def main(argv=None):
         url, key = os.environ.get("SUPABASE_URL", ""), os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
         if not url or not key:
             raise ValueError("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY needed to re-read the frozen sample")
-        rows = G.fetch_sample(base, url=url, key=key)
-        doc = G.load_reference(E.ROOT / base["reference"]["path"], base, rows, C.candidate())
-        baseline = load_baseline(c, base, doc)
+        # 参考和 1.13 存档先按完整 40 条核（与生产无关），再按 amendment 收窄，最后才从生产重读剩下的行
+        full_doc = G.load_reference(E.ROOT / base["reference"]["path"], base,
+                                    [{"comment_id": i} for i in base["sample"]["ids"]], C.candidate())
+        baseline = load_baseline(c, base, full_doc)
+        base, doc, baseline = amend(c, base, full_doc, baseline)
+        rows = fetch_kept(base, url=url, key=key)
         a.output.mkdir(parents=True, exist_ok=True)
         if a.mode == "validate":
             missing = registration_problems(c)
+            old = G.score(C.candidate(), base, doc, baseline)
             E.save_json(a.output / "status.json", {"status": "sample_and_baseline_verified", "sample_sha256": base["sample"]["sha256"],
-                        "baseline_model": c["baseline"]["model"], "target_model": c["target_model"],
-                        "registered": not missing, "missing_registration_fields": missing, "model_calls": 0})
-            print(f"sample verified ({len(rows)} rows); baseline {c['baseline']['model']} re-scores to its archived summary; "
-                  f"registered: {not missing}" + (f" (missing: {', '.join(missing)})" if missing else ""))
+                        "sample_count": len(rows), "baseline_model": c["baseline"]["model"], "target_model": c["target_model"],
+                        "baseline_gating_on_this_sample": old["gating"], "registered": not missing,
+                        "missing_registration_fields": missing, "model_calls": 0})
+            print(f"sample verified ({len(rows)} rows, sha256 {base['sample']['sha256'][:12]}); baseline {c['baseline']['model']} "
+                  f"re-scores to its archived summary and gets {old['gating']['agreement']}/{old['gating']['resolved_cells']} "
+                  f"on this sample; registered: {not missing}" + (f" (missing: {', '.join(missing)})" if missing else ""))
             return 0
         return run(c, base, rows, doc, baseline, a.output, workers=a.workers)
     except (ValueError, KeyError, TypeError, OSError) as exc:

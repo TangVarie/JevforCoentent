@@ -15,6 +15,16 @@
     "summary_sha256": "7419a129d0d2b0673bc06106182a26f6e2ed18fa4c85d246cf9b70726c5ffcd9"
   },
   "target_model": "jev-1.14.0",
+  "sample_amendment": {
+    "recorded_utc": "2026-12-01T10:25:00Z",
+    "dropped_ids": [
+      "OKMAN_phase1_recvmpA0N0Un6M_c1",
+      "OKMAN_phase1_recvoyQzJgouvM_c2",
+      "OKMAN_phase1_recvrd83rmz4FY_c7"
+    ],
+    "kept_count": 37,
+    "reason": "Found by the first validate run (Actions run 46623592057, 12-01, before any jev-1.14.0 call): these three OKMAN comments are no longer in truth_vault.comments; they were deleted after the 10-15 freeze. Two have identical text under other posts, but those rows existed before 10-16 and are different comments, so nothing is substituted. The 40-row sample sha256 can no longer be reproduced. The comparison uses the 37 rows that still exist, each still matching its frozen md5 (comment text and post prefix); the human reference and 1.13's archived answers are restricted to the same 37 (1.13 on them: gating 138/148, ambiguous 18). D-112 thresholds and the 3-cell margin are unchanged, so 1.14 needs at least 135/148. The rule is mechanical (rows gone from production), fixed before any 1.14 answer exists."
+  },
   "non_inferiority": {
     "gating_agreement_net_loss_max": 3,
     "note": "Over the 160 gating cells, jev-1.14.0 may agree with the reference on at most 3 fewer cells than jev-1.13.0 did (1.13.0: 150/160, so at least 147/160). The D-112 thresholds apply on top, unchanged. Registered at the proposed value: the owner asked Claude to proceed without changing it."

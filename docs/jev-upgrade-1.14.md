@@ -3,6 +3,13 @@
 > 2026-12-01 起草。合同 `config/jev_upgrade_1_14_contract.json`，脚本 `scripts/evaluate_jev_upgrade.py`，工作流 `jev-upgrade-eval`。
 > 12-01 10:02 UTC 合同登记为 truth-vault **D-192**（[truth-vault#335](https://github.com/TangVarie/truth-vault/pull/335)）。owner 让 Claude 代办下面「owner 要做的四步」，净少格数上限按提议值 3 登记、没有改。登记时还没调过 `jev-1.14.0`。
 
+> **补记（12-01 10:25 UTC，第一次 `validate` 之后、任何 1.14 调用之前）**：
+> - 第一次 `validate`（run 46623592057）被拒，原因是样本里 3 条 OKMAN 评论在 10-15 冻结之后从 `truth_vault.comments` 删掉了。其中 2 条在别的帖子下有同样原文，但那两行 10-16 之前就已经在库里，是另外的评论，不拿来顶替。
+> - 整批 40 条的 sha256 复现不了，改用剩下的 37 条：每条仍要对上冻结时的 md5（评论原文和帖子前 1000 字），人工参考和 1.13 存档也只取这 37 条。
+> - 1.13 在这 37 条上门槛题 138/148，歧义 18 格。门槛和「最多少 3 格」都不变，所以 1.14 至少要 135/148。
+> - 去掉哪几条是按「生产里已经没有」这个机械规则定的，定的时候还没有任何 1.14 的答案。
+> - 合同里见 `sample_amendment`；truth-vault D-192 有同样的补记。
+
 ## 为什么不直接改题库里的 model
 
 - 本仓的规矩是模型版本固定，换版本先重跑金标准（README「纪律」、`judge/jev_client.py` 顶注）。

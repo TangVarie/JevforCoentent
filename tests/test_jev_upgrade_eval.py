@@ -68,13 +68,33 @@ def contract_path(tmp_path):
                          summary_path=str(summary), summary_sha256=E.sha(summary))
     c.update(decision="TEST-1", registered_utc="2026-12-01T00:00:00Z")
     c["authorization"].update(owner_instruction="合成测试", given_utc="2026-12-01")
+    c.pop("sample_amendment", None)   # 生产合同去掉的是真实 OKMAN id，合成样本里没有；要测的用例自己加
     return write(tmp_path / "contract.json", c)
 
 
 def prepared(contract_path):
     c, base = U.load_contract(contract_path, for_run=True)
     doc = G.load_reference(G.Path(base["reference"]["path"]), base, rows(), G.C.candidate())
-    return c, base, doc, U.load_baseline(c, base, doc)
+    base, doc, baseline = U.amend(c, base, doc, U.load_baseline(c, base, doc))
+    return c, base, doc, baseline
+
+
+def with_amendment(contract_path, drop):
+    c = json.loads(contract_path.read_text())
+    c["sample_amendment"] = {"recorded_utc": "2026-12-01T00:00:00Z", "dropped_ids": drop,
+                             "kept_count": len(rows()) - len(drop), "reason": "合成：这几行生产里没了"}
+    return write(contract_path, c)
+
+
+def tables_without(drop):
+    """生产三张表的假数据；drop 里的评论已被删掉。"""
+    rs = [r for r in rows() if r["comment_id"] not in drop]
+    return {"comments": [{"comment_id": r["comment_id"], "note_id": r["note_id"], "content": r["comment_text"],
+                          "comment_role": r["comment_role"]} for r in rs],
+            "notes": [{"note_id": r["note_id"], "title": r["title"], "raw_content": r["raw_content"],
+                       "project_id": r["project_id"]} for r in rs],
+            "projects": [{"project_id": p, "category": next(r["category"] for r in rs if r["project_id"] == p)}
+                         for p in {r["project_id"] for r in rs}]}
 
 
 def go(contract_path, out, client, claim=lambda: None):
@@ -97,6 +117,69 @@ def test_production_contract_binds_d112_and_is_registered_as_d192():
     assert c["target_model"] == TARGET and c["switch_accepted"] is False
     assert c["claim_tag"] != G.CLAIM_TAG and c["authorization"]["max_live_runs"] == 1
     assert c["non_inferiority"]["gating_agreement_net_loss_max"] == 3
+    am = c["sample_amendment"]   # D-192 补记：三条 OKMAN 评论 10-15 之后从生产删了
+    assert am["kept_count"] == 37 and len(am["dropped_ids"]) == 3
+    assert all(i.startswith("OKMAN_") for i in am["dropped_ids"])
+
+
+def test_real_baseline_on_the_37_kept_rows():
+    c, base = U.load_contract()
+    doc = G.load_reference(E.ROOT / base["reference"]["path"], base, [{"comment_id": i} for i in base["sample"]["ids"]],
+                           G.C.candidate())
+    base2, doc2, old = U.amend(c, base, doc, U.load_baseline(c, base, doc))
+    assert len(base2["sample"]["ids"]) == len(doc2["cases"]) == len(old) == 37
+    assert base2["sample"]["sha256"] is None and base["sample"]["sha256"]   # 原合同没被改
+    s = G.score(G.C.candidate(), base2, doc2, old)
+    assert s["gating"]["agreement"] == 138 and s["gating"]["resolved_cells"] == 148 and s["gating"]["ambiguous"] == 18
+
+
+@pytest.mark.parametrize("bad", [{"dropped_ids": ["nope"]}, {"kept_count": 99}, {"reason": ""}, {"dropped_ids": []}])
+def test_a_malformed_amendment_is_refused(contract_path, bad):
+    drop = [rows()[0]["comment_id"]]
+    c = json.loads(with_amendment(contract_path, drop).read_text())
+    c["sample_amendment"].update(bad)
+    with pytest.raises(ValueError, match="sample_amendment"):
+        U.load_contract(write(contract_path, c))
+
+
+def test_fetch_kept_rereads_only_kept_rows_and_still_checks_md5(contract_path):
+    drop = [rows()[1]["comment_id"], rows()[5]["comment_id"]]
+    c, base, doc, baseline = prepared(with_amendment(contract_path, drop))
+    tables = tables_without(drop)
+    got = U.fetch_kept(base, url="x", key="y", get=lambda t, p: tables[t])
+    assert [r["comment_id"] for r in got] == [r["comment_id"] for r in rows() if r["comment_id"] not in drop]
+    assert base["sample"]["sha256"] == G.hashlib.sha256(G.canonical_sample_bytes(got)).hexdigest()
+    assert len(doc["cases"]) == len(baseline) == len(rows()) - 2
+    c, base, doc, baseline = prepared(contract_path)   # 换一份新的再试：有一行原文变了照样拒
+    tables["comments"][0]["content"] += "改"
+    with pytest.raises(ValueError, match="drifted"):
+        U.fetch_kept(base, url="x", key="y", get=lambda t, p: tables[t])
+
+
+def test_the_amended_run_compares_only_kept_rows(contract_path, tmp_path):
+    drop = [rows()[0]["comment_id"]]
+    path = with_amendment(contract_path, drop)
+    client = Client(flip_names_brand(1))   # 只在被去掉的那一行上答错：不算
+    code, s = go(path, tmp_path / "out", client)
+    assert code == 0 and s["model_calls"] == len(rows()) - 1 and s["sample_count"] == len(rows()) - 1
+    assert s["comparison"]["gating"]["resolved"] == 4 * (len(rows()) - 1) and s["comparison"]["gating"]["lost"] == 0
+    assert s["sample_amendment"]["dropped_ids"] == drop
+
+
+def test_validate_mode_end_to_end_makes_no_model_call(contract_path, tmp_path, monkeypatch):
+    drop = [rows()[2]["comment_id"]]
+    path = with_amendment(contract_path, drop)
+    tables = tables_without(drop)
+    real = U.fetch_kept
+    monkeypatch.setattr(U, "CONTRACT", path)
+    monkeypatch.setattr(U, "fetch_kept", lambda base, url, key: real(base, url=url, key=key, get=lambda t, p: tables[t]))
+    monkeypatch.setattr(U, "JevClient", lambda *a, **k: pytest.fail("validate must not build a Jev client"))
+    monkeypatch.setenv("SUPABASE_URL", "x")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "y")
+    assert U.main(["validate", "--output", str(tmp_path / "v")]) == 0
+    st = json.loads((tmp_path / "v/status.json").read_text())
+    assert st["sample_count"] == len(rows()) - 1 and st["model_calls"] == 0 and st["registered"] is True
+    assert st["baseline_gating_on_this_sample"]["resolved_cells"] == 4 * (len(rows()) - 1)
 
 
 def test_an_unregistered_contract_refuses_a_live_run(contract_path):
