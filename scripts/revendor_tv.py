@@ -6,13 +6,15 @@
   banks/vendor/feature_questions_v0_1.yaml   ← TV prompts/feature_questions_v0_1.yaml
   banks/vendor/tv_feature_bank.py            ← TV scripts/feature_bank.py
   migrations/notes_v1_18_external_notes.sql  ← TV schemas/notes_v1_18_external_notes.sql
-三份都逐字节取自 TV 的同一个提交（TV_COMMIT），本仓不手改；CI 按 TV_COMMIT 从 TV 公开仓取原文件再逐字节比。
+三份都逐字节取自 TV 的同一个提交（TV_COMMIT），本仓不手改。CI 从 TV 公开仓取这个提交和 TV main 的提交历史，
+先核 TV_COMMIT 在 TV main 上（GitHub 按 sha 也给没合进 main 的分支、PR 里的提交，fork 的也可能给，光取得到不算数），再逐字节比。
 
 用法（在本仓根目录跑；<TV> 是本机一份 truth-vault 克隆，先 git -C <TV> fetch origin）：
   python scripts/revendor_tv.py --tv-root <TV>                  # 取 TV origin/main
-  python scripts/revendor_tv.py --tv-root <TV> --commit <sha>   # 取指定提交（要在 TV origin/main 上，CI 才按 sha 取得到）
+  python scripts/revendor_tv.py --tv-root <TV> --commit <sha>   # 取指定提交（要在 TV origin/main 上，CI 也核这一点）
   python scripts/revendor_tv.py --print-commit                  # 打印当前 TV_COMMIT（CI 用）
 它做四件事：三份文件照 TV 那个提交的字节写进来；重写 banks/vendor/SHA256SUMS；改写 TV_COMMIT 和 PINS；打印哪份变了。
+三份先全读出来再写：有一份在那个提交里取不到，就一份都不写、什么都不改。
 写完跑 python -m pytest -q，再跑 TV_ROOT=<TV> python -m pytest -q tests/test_tv_vendor_alignment.py（本地版的出处核对）。
 红了按报错看是 TV 改了 Jev 依赖的东西（改 Jev 的代码或测试里钉的值），不是改 vendor 进来的文件。
 """
@@ -75,18 +77,19 @@ def revendor(tv_root: Path, rev: str = "origin/main", jev_root: Path = ROOT, all
         on_main = subprocess.run(["git", "-C", str(tv_root), "merge-base", "--is-ancestor", commit, "origin/main"],
                                  capture_output=True).returncode == 0
         if not on_main:
-            raise SystemExit(f"{commit[:12]} 不在 TV origin/main 上：PR 分支的提交被 squash 后可能取不到，CI 的出处核对会红。"
+            raise SystemExit(f"{commit[:12]} 不在 TV origin/main 上：vendor 进来的要是 TV 合进 main 的那份字节"
+                             "（分支上的提交合并时可能被改、被 squash 成别的提交），CI 的出处核对也会红。"
                              "先等 TV 合进 main、git -C <TV> fetch origin 再来")
     old_commit, pins = read_pins(jev_root)
+    blobs = {jev: _git(tv_root, "show", f"{commit}:{tv}") for jev, (tv, _old_sha) in pins.items()}   # 先全读，取不到就退出、什么都没写
     new_pins, changed = {}, []
-    for jev, (tv, old_sha) in pins.items():
-        data = _git(tv_root, "show", f"{commit}:{tv}")
-        sha = hashlib.sha256(data).hexdigest()
+    for jev, (tv, _old_sha) in pins.items():
+        data = blobs[jev]
         dest = jev_root / jev
         if not dest.exists() or dest.read_bytes() != data:
             dest.write_bytes(data)
             changed.append(jev)
-        new_pins[jev] = (tv, sha)
+        new_pins[jev] = (tv, hashlib.sha256(data).hexdigest())
     (jev_root / SUMS).write_text(render_sums(new_pins), encoding="utf-8")
     path = jev_root / ALIGN_TEST
     text = path.read_text(encoding="utf-8")
