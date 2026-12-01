@@ -90,17 +90,23 @@ def flip_names_brand(n):
             for i, t in enumerate(texts()[:n])}
 
 
-def test_production_contract_binds_d112_and_waits_for_owner_registration():
-    c, base = U.load_contract()
+def test_production_contract_binds_d112_and_is_registered_as_d192():
+    c, base = U.load_contract(for_run=True)
     assert base["decision"] == "D-112" and c["baseline"]["model"] == base["model"] == "jev-1.13.0"
+    assert c["decision"] == "D-192" and U.registration_problems(c) == []
     assert c["target_model"] == TARGET and c["switch_accepted"] is False
     assert c["claim_tag"] != G.CLAIM_TAG and c["authorization"]["max_live_runs"] == 1
     assert c["non_inferiority"]["gating_agreement_net_loss_max"] == 3
-    assert not (E.ROOT / c["result_path"]).exists()
-    assert set(U.registration_problems(c)) == {"decision", "registered_utc", "authorization.owner_instruction",
-                                               "authorization.given_utc"}
+
+
+def test_an_unregistered_contract_refuses_a_live_run(contract_path):
+    c = json.loads(contract_path.read_text())
+    c["decision"], c["authorization"]["given_utc"] = None, ""
+    path = write(contract_path, c)
+    assert set(U.registration_problems(c)) == {"decision", "authorization.given_utc"}
+    U.load_contract(path)   # validate 模式照样能读
     with pytest.raises(ValueError, match="not registered"):
-        U.load_contract(for_run=True)
+        U.load_contract(path, for_run=True)
 
 
 def test_real_archived_baseline_rescores_to_the_d112_summary():

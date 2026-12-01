@@ -1,6 +1,7 @@
 # Jev 1.13.0 → 1.14.0：先复核，再切换
 
-> 2026-12-01 起草。合同 `config/jev_upgrade_1_14_contract.json`，脚本 `scripts/evaluate_jev_upgrade.py`，工作流 `jev-upgrade-eval`。到目前为止一次模型都没调；合同还没登记。
+> 2026-12-01 起草。合同 `config/jev_upgrade_1_14_contract.json`，脚本 `scripts/evaluate_jev_upgrade.py`，工作流 `jev-upgrade-eval`。
+> 12-01 10:02 UTC 合同登记为 truth-vault **D-192**（[truth-vault#335](https://github.com/TangVarie/truth-vault/pull/335)）。owner 让 Claude 代办下面「owner 要做的四步」，净少格数上限按提议值 3 登记、没有改。登记时还没调过 `jev-1.14.0`。
 
 ## 为什么不直接改题库里的 model
 

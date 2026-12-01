@@ -1,7 +1,7 @@
 {
-  "decision": null,
+  "decision": "D-192",
   "contract_version": "jev-upgrade-1.14-contract-v1",
-  "registered_utc": null,
+  "registered_utc": "2026-12-01T10:02:26Z",
   "note": "Re-validation before switching Jev from jev-1.13.0 to jev-1.14.0. Sample, human reference, questions (comment_reader_v0.6 = C4 unchanged), ambiguity thresholds and gate thresholds are all D-112's; only the model changes, and the result is compared cell by cell with the archived jev-1.13.0 run. The owner fills decision / registered_utc / authorization (and may adjust non_inferiority) before the run; scripts/evaluate_jev_upgrade.py refuses a live run until then. After registration nothing here changes.",
   "base_contract": {
     "path": "config/comment_gate_d112_contract.json",
@@ -17,11 +17,11 @@
   "target_model": "jev-1.14.0",
   "non_inferiority": {
     "gating_agreement_net_loss_max": 3,
-    "note": "Proposal, owner may change it before registering: over the 160 gating cells, jev-1.14.0 may agree with the reference on at most 3 fewer cells than jev-1.13.0 did (1.13.0: 150/160, so at least 147/160). The D-112 thresholds apply on top, unchanged."
+    "note": "Over the 160 gating cells, jev-1.14.0 may agree with the reference on at most 3 fewer cells than jev-1.13.0 did (1.13.0: 150/160, so at least 147/160). The D-112 thresholds apply on top, unchanged. Registered at the proposed value: the owner asked Claude to proceed without changing it."
   },
   "authorization": {
-    "owner_instruction": null,
-    "given_utc": null,
+    "owner_instruction": "Jev升级成最新的模型呀 / 选「先验证再切」/ 能不能直接帮我做了啊，连接mcp啥的",
+    "given_utc": "2026-12-01",
     "scope": "the same 40 comments with their visible post context as D-112, sent once to jev-1.14.0 for this comparison; no production switch, shadow, primary or ledger writes",
     "max_live_runs": 1
   },
