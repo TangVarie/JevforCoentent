@@ -165,10 +165,10 @@ class RunAlreadyClaimed(ValueError):
     pass
 
 
-def github_claim(*, repo: str = None, token: str = None, sha: str = None, post=None) -> None:
+def github_claim(*, repo: str = None, token: str = None, sha: str = None, post=None, tag: str = CLAIM_TAG) -> None:
     """Consume the single authorized run (max_live_runs=1) before the first model call.
 
-    Creates the git tag ``CLAIM_TAG`` through the GitHub refs API. Creating a ref is atomic and fails with 422
+    Creates the git tag ``tag`` (default ``CLAIM_TAG``; other single-run evaluations pass their own) through the GitHub refs API. Creating a ref is atomic and fails with 422
     when it already exists, so concurrent dispatches, re-runs of the same workflow run (same run_id) and runs months
     later all see the same answer; tags do not expire the way artifacts do. Anything other than a fresh 201 refuses
     (fail closed) and no request is sent to the model. Removing the tag is a deliberate admin act, not an accident.
@@ -184,9 +184,9 @@ def github_claim(*, repo: str = None, token: str = None, sha: str = None, post=N
             r = requests.post(url, json=payload, timeout=30, headers={
                 "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
             return r.status_code
-    status = post(f"https://api.github.com/repos/{repo}/git/refs", {"ref": f"refs/tags/{CLAIM_TAG}", "sha": sha})
+    status = post(f"https://api.github.com/repos/{repo}/git/refs", {"ref": f"refs/tags/{tag}", "sha": sha})
     if status == 422:
-        raise RunAlreadyClaimed(f"D-112 already ran against the model (tag {CLAIM_TAG} exists); max_live_runs=1")
+        raise RunAlreadyClaimed(f"already ran against the model (tag {tag} exists); max_live_runs=1")
     if status != 201:
         raise RunAlreadyClaimed(f"could not claim the single run (GitHub refs API answered {status}); refusing")
 
