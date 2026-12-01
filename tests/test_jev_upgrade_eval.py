@@ -69,6 +69,7 @@ def contract_path(tmp_path):
     c.update(decision="TEST-1", registered_utc="2026-12-01T00:00:00Z")
     c["authorization"].update(owner_instruction="合成测试", given_utc="2026-12-01")
     c.pop("sample_amendment", None)   # 生产合同去掉的是真实 OKMAN id，合成样本里没有；要测的用例自己加
+    c["result_path"] = str(tmp_path / "no-result-yet" / "summary.json")   # 生产那份结果已提交，会拦住再跑
     return write(tmp_path / "contract.json", c)
 
 
@@ -207,6 +208,17 @@ def test_validate_mode_end_to_end_makes_no_model_call(contract_path, tmp_path, m
     st = json.loads((tmp_path / "v/status.json").read_text())
     assert st["sample_count"] == len(rows()) - 1 and st["model_calls"] == 0 and st["registered"] is True
     assert st["baseline_gating_on_this_sample"]["resolved_cells"] == 4 * (len(rows()) - 1)
+
+
+def test_the_committed_d192_result_blocks_any_further_run(tmp_path, monkeypatch, capsys):
+    c, _ = U.load_contract()
+    s = json.loads((E.ROOT / c["result_path"]).read_text())
+    assert s["decision"] == "D-192" and s["upgrade"]["passed"] and s["switch_accepted"] is False
+    assert s["answered_models"] == [TARGET] and s["live"] and s["sample_count"] == 37
+    monkeypatch.setattr(U, "JevClient", lambda *a, **k: pytest.fail("no model call after the result is committed"))
+    for mode in ("validate", "run"):
+        assert U.main([mode, "--output", str(tmp_path / mode)]) == 2
+    assert "already has a committed result" in capsys.readouterr().err
 
 
 def test_an_unregistered_contract_refuses_a_live_run(contract_path):
