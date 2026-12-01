@@ -1,6 +1,7 @@
 # Jev 1.13.0 → 1.14.0：先复核，再切换
 
 > 2026-12-01 起草。合同 `config/jev_upgrade_1_14_contract.json`，脚本 `scripts/evaluate_jev_upgrade.py`，工作流 `jev-upgrade-eval`。
+> **结果（12-01）：通过。** 37 条上门槛题 138/148，和 1.13 打平，歧义从 18 格降到 13 格。见 [`docs/jev-upgrade-1.14/`](jev-upgrade-1.14/README.md)。切换还没做，要等 owner 验收。
 > 12-01 10:02 UTC 合同登记为 truth-vault **D-192**（[truth-vault#335](https://github.com/TangVarie/truth-vault/pull/335)）。owner 让 Claude 代办下面「owner 要做的四步」，净少格数上限按提议值 3 登记、没有改。登记时还没调过 `jev-1.14.0`。
 
 > **补记（12-01 10:25 UTC，第一次 `validate` 之后、任何 1.14 调用之前）**：

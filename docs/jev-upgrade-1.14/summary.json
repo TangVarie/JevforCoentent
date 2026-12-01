@@ -1,0 +1,414 @@
+{
+  "per_question": {
+    "speech_act": {
+      "resolved": 37,
+      "agreement": 34,
+      "ambiguous": 4,
+      "invalid_or_missing": 0,
+      "role": "gating"
+    },
+    "names_brand": {
+      "resolved": 37,
+      "agreement": 36,
+      "ambiguous": 1,
+      "invalid_or_missing": 0,
+      "role": "gating"
+    },
+    "echoes_post": {
+      "resolved": 37,
+      "agreement": 37,
+      "ambiguous": 3,
+      "invalid_or_missing": 0,
+      "role": "gating"
+    },
+    "detail_level": {
+      "resolved": 37,
+      "agreement": 31,
+      "ambiguous": 5,
+      "invalid_or_missing": 0,
+      "role": "gating"
+    },
+    "register": {
+      "resolved": 37,
+      "agreement": 25,
+      "ambiguous": 11,
+      "invalid_or_missing": 0,
+      "role": "advisory"
+    },
+    "reader_value": {
+      "resolved": 37,
+      "agreement": 29,
+      "ambiguous": 4,
+      "invalid_or_missing": 0,
+      "role": "advisory"
+    },
+    "arranged": {
+      "resolved": 37,
+      "agreement": 31,
+      "ambiguous": 10,
+      "invalid_or_missing": 0,
+      "role": "advisory"
+    }
+  },
+  "gating": {
+    "resolved_cells": 148,
+    "agreement": 138,
+    "ambiguous": 13,
+    "unresolved_reference_cells": 0
+  },
+  "unambiguous_endorsement_false_negatives": [],
+  "gate": {
+    "passed": true,
+    "reasons": [],
+    "thresholds": {
+      "gating_agreement_min": 0.85,
+      "gating_per_question_min": 0.75,
+      "gating_ambiguous_fraction_max": 0.25,
+      "unambiguous_endorsement_false_negatives_max": 0,
+      "reference_unresolved_gating_cells_max": 8
+    }
+  },
+  "decision": "D-192",
+  "evaluator_version": "jev-upgrade-eval-v1",
+  "contract_version": "jev-upgrade-1.14-contract-v1",
+  "baseline_model": "jev-1.13.0",
+  "model": "jev-1.14.0",
+  "answered_models": [
+    "jev-1.14.0"
+  ],
+  "bank_sha256": "a0c04acf37cb05005ed2f3c01ae3b0410221a392da39b665b25879a678cd534d",
+  "sample_sha256": "db8cd6b538dfde09b6dbc64275bb514ff64da222916473ae5b9f4ad73705610f",
+  "reference_sha256": "01023661ff5c3b74f7cee66f59c20bf02903204746c6d8470a4606ee5980c98a",
+  "live": true,
+  "model_calls": 37,
+  "sample_count": 37,
+  "sample_amendment": {
+    "recorded_utc": "2026-12-01T10:25:00Z",
+    "dropped_ids": [
+      "OKMAN_phase1_recvmpA0N0Un6M_c1",
+      "OKMAN_phase1_recvoyQzJgouvM_c2",
+      "OKMAN_phase1_recvrd83rmz4FY_c7"
+    ],
+    "kept_count": 37,
+    "reason": "Found by the first validate run (Actions run 46623592057, 12-01, before any jev-1.14.0 call): these three OKMAN comments are no longer in truth_vault.comments; they were deleted after the 10-15 freeze. Two have identical text under other posts, but those rows existed before 10-16 and are different comments, so nothing is substituted. The 40-row sample sha256 can no longer be reproduced. The comparison uses the 37 rows that still exist, each still matching its frozen md5 (comment text and post prefix); the human reference and 1.13's archived answers are restricted to the same 37 (1.13 on them: gating 138/148, ambiguous 18). D-112 thresholds and the 3-cell margin are unchanged, so 1.14 needs at least 135/148. The rule is mechanical (rows gone from production), fixed before any 1.14 answer exists. Codex review on JevforCoentent#49 pointed out that title, comment_role and category also reach the model and are not covered by the frozen md5s; they cannot be proven equal to 10-15 (notes.updated_at was bumped by the daily sync for all 37 rows, comments have no update timestamp). So before any 1.14 call they are pinned per row as of 12-01 in kept_rows and checked on every re-read: all 37 notes.title are NULL (the title is cut from the post prefix, which the frozen md5 covers), roles are 36 素人 / 1 贴主, and categories are OTC药 14 / 保健品 14 / 处方药 9, which is exactly D-112's frozen quota 14/14/12 minus the three dropped 处方药 rows.",
+    "kept_rows_pinned_utc": "2026-12-01T10:40:00Z",
+    "kept_rows": {
+      "NRT_phase2_recuYXUhTuPP0p_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase3_recv0rz7EHeapg_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase2_recuXkwGJK2Qvv_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase3_recv18huoy8ovf_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase2_recuXYBYBcNOOp_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase3_recv0whF4cwFy4_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "LNKT_phase1_recvsUIA0MInHr_hefb060293361_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "LNKT_phase1_recvu2v3C8PWPh_h44bdee024342_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase3_recv1vrL72s3K7_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "LNKT_phase1_recvs34tDOAJNo_h52c488e05bdf_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase3_recv18huoyoJua_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "LNKT_phase1_recvtbKH2RwDcz_h8fa34aa36fcd_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "LNKT_phase1_recvs34tDORhG5_h847b2d91ce8d_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NRT_phase2_recuYXUhTu8tjU_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "OTC药"
+      },
+      "NUC_phase1_recv3K4xf0ALFN_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "SPX_phase1_recvqVAd4GWfST_hb031bce646c5_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv2xd6lzMOEj_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv3UT9F1yI58_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv46L7dYe6Ko_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv1nDNcce4cC_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv3WcbrVtjk1_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv2YL0GQg2Tz_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv4M1Vyak2lZ_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv47G0uFLfgS_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv4ZeTmz1MP4_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv3G0QHWEPNT_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv3RoQTa17im_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "NUC_phase1_recv59erAa3i0b_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "保健品"
+      },
+      "OKMAN_phase1_recvmpA0N0SjFH_h53d06a6ac147_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvmpA0N05o4A_h4317d06a0126_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvnBzfdUJKQP_h8a29aede9bfe_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvnBzfdU4nzS_hac2074433509_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "贴主",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvnUQdR5IVrC_h8dead82ad91c_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvqtis0iFQJ9_h2c70891c9c32_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvsE8E0MPxfg_c1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvqtis0izcn1_hd09f614929bb_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      },
+      "OKMAN_phase1_recvoyQzJgWhCn_h66ba7dcb7e6d_1": {
+        "title_md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "comment_role": "素人",
+        "category": "处方药"
+      }
+    }
+  },
+  "status": "evaluation_complete",
+  "comparison": {
+    "per_question": {
+      "speech_act": {
+        "role": "gating",
+        "resolved": 37,
+        "baseline_agreement": 35,
+        "target_agreement": 34,
+        "gained": 0,
+        "lost": 1,
+        "baseline_ambiguous": 4,
+        "target_ambiguous": 4,
+        "answer_changed": 1
+      },
+      "names_brand": {
+        "role": "gating",
+        "resolved": 37,
+        "baseline_agreement": 37,
+        "target_agreement": 36,
+        "gained": 0,
+        "lost": 1,
+        "baseline_ambiguous": 1,
+        "target_ambiguous": 1,
+        "answer_changed": 1
+      },
+      "echoes_post": {
+        "role": "gating",
+        "resolved": 37,
+        "baseline_agreement": 35,
+        "target_agreement": 37,
+        "gained": 2,
+        "lost": 0,
+        "baseline_ambiguous": 8,
+        "target_ambiguous": 3,
+        "answer_changed": 2
+      },
+      "detail_level": {
+        "role": "gating",
+        "resolved": 37,
+        "baseline_agreement": 31,
+        "target_agreement": 31,
+        "gained": 1,
+        "lost": 1,
+        "baseline_ambiguous": 5,
+        "target_ambiguous": 5,
+        "answer_changed": 2
+      },
+      "register": {
+        "role": "advisory",
+        "resolved": 37,
+        "baseline_agreement": 25,
+        "target_agreement": 25,
+        "gained": 1,
+        "lost": 1,
+        "baseline_ambiguous": 7,
+        "target_ambiguous": 11,
+        "answer_changed": 2
+      },
+      "reader_value": {
+        "role": "advisory",
+        "resolved": 37,
+        "baseline_agreement": 29,
+        "target_agreement": 29,
+        "gained": 0,
+        "lost": 0,
+        "baseline_ambiguous": 3,
+        "target_ambiguous": 4,
+        "answer_changed": 0
+      },
+      "arranged": {
+        "role": "advisory",
+        "resolved": 37,
+        "baseline_agreement": 30,
+        "target_agreement": 31,
+        "gained": 1,
+        "lost": 0,
+        "baseline_ambiguous": 14,
+        "target_ambiguous": 10,
+        "answer_changed": 1
+      }
+    },
+    "gating": {
+      "resolved": 148,
+      "baseline_agreement": 138,
+      "target_agreement": 138,
+      "gained": 3,
+      "lost": 3,
+      "baseline_ambiguous": 18,
+      "target_ambiguous": 13,
+      "answer_changed": 6,
+      "net": 0
+    },
+    "gating_gained_cells": [
+      {
+        "id": "NRT_phase2_recuXYBYBcNOOp_c1",
+        "question": "echoes_post"
+      },
+      {
+        "id": "NRT_phase3_recv18huoyoJua_c1",
+        "question": "echoes_post"
+      },
+      {
+        "id": "NRT_phase3_recv0rz7EHeapg_c1",
+        "question": "detail_level"
+      }
+    ],
+    "gating_lost_cells": [
+      {
+        "id": "LNKT_phase1_recvs34tDOAJNo_h52c488e05bdf_1",
+        "question": "speech_act"
+      },
+      {
+        "id": "LNKT_phase1_recvu2v3C8PWPh_h44bdee024342_1",
+        "question": "names_brand"
+      },
+      {
+        "id": "OKMAN_phase1_recvsE8E0MPxfg_c1",
+        "question": "detail_level"
+      }
+    ],
+    "non_inferiority": {
+      "gating_agreement_net_loss_max": 3,
+      "net": 0,
+      "passed": true
+    }
+  },
+  "upgrade": {
+    "passed": true,
+    "reasons": []
+  },
+  "switch_accepted": false
+}
