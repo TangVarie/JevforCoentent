@@ -1,0 +1,31 @@
+{
+  "decision": null,
+  "contract_version": "jev-upgrade-1.14-contract-v1",
+  "registered_utc": null,
+  "note": "Re-validation before switching Jev from jev-1.13.0 to jev-1.14.0. Sample, human reference, questions (comment_reader_v0.6 = C4 unchanged), ambiguity thresholds and gate thresholds are all D-112's; only the model changes, and the result is compared cell by cell with the archived jev-1.13.0 run. The owner fills decision / registered_utc / authorization (and may adjust non_inferiority) before the run; scripts/evaluate_jev_upgrade.py refuses a live run until then. After registration nothing here changes.",
+  "base_contract": {
+    "path": "config/comment_gate_d112_contract.json",
+    "sha256": "c0628c61a102366eb6107e41a61cf7c24d96961e4053395472ca53dac1fb6367"
+  },
+  "baseline": {
+    "model": "jev-1.13.0",
+    "answers_path": "docs/comment-gate-d112/answers.json",
+    "answers_sha256": "c3009ef4b66cb7aa8bde6051c2cd559533607cedb8061408b865a3bc7baef5f3",
+    "summary_path": "docs/comment-gate-d112/summary.json",
+    "summary_sha256": "7419a129d0d2b0673bc06106182a26f6e2ed18fa4c85d246cf9b70726c5ffcd9"
+  },
+  "target_model": "jev-1.14.0",
+  "non_inferiority": {
+    "gating_agreement_net_loss_max": 3,
+    "note": "Proposal, owner may change it before registering: over the 160 gating cells, jev-1.14.0 may agree with the reference on at most 3 fewer cells than jev-1.13.0 did (1.13.0: 150/160, so at least 147/160). The D-112 thresholds apply on top, unchanged."
+  },
+  "authorization": {
+    "owner_instruction": null,
+    "given_utc": null,
+    "scope": "the same 40 comments with their visible post context as D-112, sent once to jev-1.14.0 for this comparison; no production switch, shadow, primary or ledger writes",
+    "max_live_runs": 1
+  },
+  "claim_tag": "jev-upgrade-1.14-run-claimed",
+  "result_path": "docs/jev-upgrade-1.14/summary.json",
+  "switch_accepted": false
+}
