@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 INCLUDE_ALL = "/**"
 PROTECTED = ("judge", "banks", "config", "requirements", "Procfile", "railway.json")
-_DIR = re.compile(r"!/([A-Za-z0-9._-]+)/(\*\*)?")       # 根目录下的一个目录：!/目录/ 是目录自己，!/目录/** 是里面的全部
+_DIR = re.compile(r"!/(?!\.{1,2}/)([A-Za-z0-9._-]+)/(\*\*)?")   # 根目录下的一个目录（不认 . 和 ..）：!/目录/ 是目录自己，!/目录/** 是里面的全部
 _ROOT_MD = re.compile(r"!/([A-Za-z0-9._-]+\.md)")       # 根目录的一个 .md，逐个写文件名，不用通配
 
 
@@ -102,7 +102,7 @@ def test_service_code_imports_nothing_from_an_excluded_directory():
     """排除了 scripts/ 这类目录，前提是服务不 import 它：judge/ 或 vendor 的切片器哪天 import 了，就把那两条排除项从 railway.json 拿掉。"""
     excluded = _excluded_dirs()
     assert {"docs", "tests", ".github"} <= excluded
-    for src in sorted((ROOT / "judge").glob("*.py")) + [ROOT / "banks" / "vendor" / "tv_feature_bank.py"]:
+    for src in sorted((ROOT / "judge").rglob("*.py")) + [ROOT / "banks" / "vendor" / "tv_feature_bank.py"]:
         for node in ast.walk(ast.parse(src.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Import):
                 names = [a.name for a in node.names]

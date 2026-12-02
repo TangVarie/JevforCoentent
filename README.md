@@ -58,7 +58,12 @@ Railway 从 main 部署 `judge` 服务，每次部署都会重启它；写作台
 只动这些路径的合并不再部署、不再重启，所以线上那条部署对应的提交可以落后于 main 的最新提交；动到别的任何文件（`judge/`、`banks/`、`config/`、`requirements.txt`、`Procfile`、`railway.json`，以及这里没列的新路径）照旧部署。空提交也不再触发部署，要原样再部署一次就在 Railway 控制台手动点。
 
 - **改排除项之前**：只能排除服务不读的路径。服务从 `uvicorn judge.api:app` 起，读的是 `judge/`、`banks/`（含 `banks/vendor/tv_feature_bank.py`）和 `config/`；`judge/` 哪天 import 了 `scripts/` 下的模块，就把 `scripts/` 那两条拿掉。每个目录写两条（`!/docs/` 和 `!/docs/**`）：按 git 自己的 gitignore 规则，父目录还被 `/**` 命中时里面的文件反选不回来，只写 `!/docs/**` 排除不掉；逐文件比对的实现两种写法结果一样，所以两条都写。`tests/test_railway_watch_patterns.py` 钉住：第一条是全包含、后面只有排除项、目录成对、排除项碰不到上面这几样。排除项写错或漏写，最坏是和以前一样每次合并都部署。
-- **上线后怎么验证**：加上这份配置的那次合并改了 `railway.json`，Railway 上应当有一条新部署（没有就是全包含那条没起作用，先把 `watchPatterns` 撤掉再查）；之后第一次只改文档的合并，Railway 上应当没有新的构建，线上生效的还是上一条部署。
+- **上线后怎么验证**（三步都看到才算这份配置生效；前两步也可能是 Railway 判这次合并时还在用旧设置，证明不了全包含那条真的起作用）：
+  1. 加上这份配置的那次合并改了 `railway.json`，Railway 上应当有一条新部署。
+  2. 之后第一次只改文档的合并，Railway 上应当没有新的构建，线上生效的还是上一条部署。
+  3. 之后第一次动到 `judge/`、`banks/`、`config/` 或其他没排除的路径的合并，Railway 上必须有一条新部署。没有就是全包含那条没起作用：在控制台手动部署一次，再把 `watchPatterns` 撤掉查原因（撤掉的那次合并要是也没部署，同样手动点一次）。
+- **另一条通道**：`JUDGE_BANKS_DIR`、`JUDGE_POLICY_CONFIG`、`JUDGE_HIDDEN_CONFIG` 三个环境变量能把题库和两份配置挪到别的目录。线上要是哪个指进了被排除的目录，那个目录的改动就不会部署。默认都不设（用仓库里的 `banks/`、`config/`）；改排除项或设这三个变量之前先看一眼 Railway 上 `judge` 服务的 Variables（只看有没有、指到哪）。
+- **改排除项之前**另外要核：服务除了 import，有没有按路径读被排除目录里的文件（`open`、`Path(...)`、`importlib`）。测试只钉住了 `judge/` 和切片器里的 import，按路径读的要人工 grep。
 
 ## 数据出境、暗题、闸二门禁
 
