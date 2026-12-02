@@ -1,5 +1,18 @@
 {
   "$schema": "https://railway.app/railway.schema.json",
-  "build": {"builder": "NIXPACKS"},
+  "build": {
+    "builder": "NIXPACKS",
+    "watchPatterns": [
+      "**",
+      "!/docs/", "!/docs/**",
+      "!/tests/", "!/tests/**",
+      "!/.github/", "!/.github/**",
+      "!/scripts/", "!/scripts/**",
+      "!/fixtures/", "!/fixtures/**",
+      "!/migrations/", "!/migrations/**",
+      "!/README.md",
+      "!/HANDOFF.md"
+    ]
+  },
   "deploy": {"startCommand": "uvicorn judge.api:app --host 0.0.0.0 --port ${PORT:-8080}", "healthcheckPath": "/health", "restartPolicyType": "ON_FAILURE"}
 }
