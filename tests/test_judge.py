@@ -44,14 +44,31 @@ def test_workflow_files_parse_as_yaml():
 
 
 def test_bank_sha256_is_tv_normalized_digest(tmp_path):
-    """账本里的 bank_sha256 与 TV 的 bank_digest 同口径：冻结（改 status、写回 frozen_sha256）不改变 digest。"""
+    """账本里的 bank_sha256 与 TV 的 bank_digest 同口径：冻结（改 status、写回 frozen_sha256）和闸一裁决（缩进的 gate1_status 行）
+    都不改变 digest；改题目内容才变。vendor 进来的是 TV 冻结后的那份（frozen + 20 行 gate1_status，D-179：字节变了，digest 没变）。"""
+    import re
     b = B.load_bank(FQ, name="feature_questions_v0_1")
     raw = FQ.read_bytes()
     assert b.sha256 == S._tv.bank_digest(raw) and b.sha256 != __import__("hashlib").sha256(raw).hexdigest()
-    assert raw.endswith(b"\n") and b"\nstatus: draft\n" in raw
-    frozen = raw.replace(b"status: draft", b"status: frozen", 1) + f"frozen_sha256: {b.sha256}\n".encode("utf-8")
-    p = tmp_path / "fq_frozen.yaml"; p.write_bytes(frozen)
-    assert B.load_bank(p, name="feature_questions_v0_1").sha256 == b.sha256
+    assert raw.endswith(b"\n") and b"\nstatus: frozen\n" in raw and b"\nstatus: draft\n" not in raw
+    assert f"\nfrozen_sha256: {b.sha256}\n".encode("utf-8") in raw
+    gate1 = re.compile(rb"(?m)^[ \t]+gate1_status:.*\n")
+    assert len(gate1.findall(raw)) == 20
+
+    def digest_of(data: bytes, name: str) -> str:
+        p = tmp_path / f"{name}.yaml"; p.write_bytes(data)
+        return B.load_bank(p, name="feature_questions_v0_1").sha256
+
+    thawed = re.sub(rb"(?m)^frozen_sha256:.*\n", b"", raw.replace(b"\nstatus: frozen\n", b"\nstatus: draft\n", 1))
+    assert b"\nfrozen_sha256:" not in thawed and b"\nstatus: draft\n" in thawed
+    assert digest_of(thawed, "thawed") == b.sha256                                     # (a) 解冻 / 冻结
+    no_gate1 = gate1.sub(b"", raw)
+    assert not gate1.search(no_gate1) and b"\n    gate1_status:" not in no_gate1
+    assert digest_of(no_gate1, "no_gate1") == b.sha256                                 # (b) 闸一裁决全删
+    flipped = re.sub(rb"(?m)^([ \t]+gate1_status: )pass\b", rb"\1fail", raw, count=1)
+    assert flipped != raw and digest_of(flipped, "flipped") == b.sha256                # (c) 一道题 pass → fail
+    edited = raw.replace("    ask: 标题是不是一个问句？\n".encode("utf-8"), "    ask: 标题是不是一个疑问句？\n".encode("utf-8"), 1)
+    assert edited != raw and digest_of(edited, "edited") != b.sha256                   # 反证：改一道题的题干，digest 要变
     inline = B.load_bank_data({"bank_version": "x-v1", "questions": [{"id": "q", "type": "noul", "instructions": {"zh": "问"},
                                                                      "criteria": {"true": {"zh": "是"}, "false": {"zh": "否"}}}]}, "inline")
     assert inline.fmt == "jev" and len(inline.sha256) == 64 and inline.path is None

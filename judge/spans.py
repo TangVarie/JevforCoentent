@@ -35,8 +35,8 @@ def build_spans(raw_content: str, mode: str = "markers", title_col: Optional[str
 
 
 def bank_digest(raw: bytes) -> str:
-    """题库校验和：用 TV 的规范化算法（剔掉顶格的 status: / frozen_sha256: 两行再 hash），
-    与 TV 落进 note_feature_answers.bank_sha256 的值同口径；冻结题库那天 digest 不变，账本不会被劈成两批。"""
+    """题库校验和：用 TV 的规范化算法（剔掉顶格的 status: / frozen_sha256: 两行和缩进的 gate1_status: 行再 hash），
+    与 TV 落进 note_feature_answers.bank_sha256 的值同口径；冻结题库那天、改闸一裁决时 digest 都不变，账本不会被劈成两批。"""
     return _tv.bank_digest(raw)
 
 
