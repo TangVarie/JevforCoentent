@@ -81,7 +81,7 @@ Jev 和 TV 都是公开仓，Actions 日志和产物也是公开的。试点的�
 
 ## 怎么跑
 
-1. **合并到 main。** `workflow_dispatch` 要文件在 main 上。`railway.json` 没有 watch paths，合并会让 Railway 重启 Jev 服务（服务代码没变）：别在 TV 夜跑或周一、周四 external-corpus 正在调 Jev 的时候合。
+1. **合并到 main。** `workflow_dispatch` 要文件在 main 上。当时 `railway.json` 没有 watch paths，任何合并都会让 Railway 重启 Jev 服务（服务代码没变）：别在 TV 夜跑或周一、周四 external-corpus 正在调 Jev 的时候合。（2026-12-02 起 `railway.json` 有 `build.watchPatterns`：只动 `docs/`、`tests/`、`.github/`、`scripts/`、`fixtures/`、`migrations/` 和根目录 `README.md` / `HANDOFF.md` 的合并不再部署，见 README「部署」；动到别处的合并照旧重启，这条提醒对它们仍然有效。）
 2. **Actions → cover-pilot → `plan`**（默认）。只读 TV，看漏斗、10 个槽位、`drift=ok`、`window_now`。
 3. **`rehearse`**。整条付费路径在进程里的假服务上空跑一遍，不读任何密钥、不联网、不用掉认领 tag，看 summary、产物和退出码。
 4. **`run`，confirm 填 `I-35`**，在 main 上，避开周一、周四 02:00–13:00 UTC（比如周三晚上或周五）。`recheck_minutes` 默认 20。退出码 0 = 完成，3 = 按停止规则提前停（报告照样有效），2 = 一分钱没花就拒绝，1 = 出错（部分报告照样写出）。

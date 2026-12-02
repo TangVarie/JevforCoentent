@@ -51,6 +51,15 @@ python3 scripts/external_corpus.py --dry-run   # 外部语料：先看这次要�
 `JUDGE_ALLOW_LOCAL_JEV=1`（旧stdio MCP三个评论工具的本机路径默认拒绝；内部机器需合法持有vendor密钥及本地banks。写手使用deskcore转发的HTTP接口，服务开关仍关闭，见HANDOFF）。写手机器上**没有** `TYPESAFE_API_KEY`，MCP 不读 `banks/`、不 import `judge.hidden`。
 账本里的 `bank_sha256` 用 TV 同款规范化摘要（剔掉 `status:` / `frozen_sha256:` 两行再算），与 TV 自己写的行同口径，冻结题库不会把行劈成两批；`banks/vendor/SHA256SUMS` 钉的是整文件。
 
+## 部署：哪些合并会重启线上服务（2026-12-02）
+
+Railway 从 main 部署 `judge` 服务，每次部署都会重启它；写作台存稿时等这个服务最多 8 秒（docs/00 #4），白天重启会打到写手。
+`railway.json` 的 `build.watchPatterns` 先全部包含（第一条 `/**`），再排除服务运行和构建都不读的路径：`docs/`、`tests/`、`.github/`、`scripts/`、`fixtures/`、`migrations/`，以及根目录的 `README.md`、`HANDOFF.md`。
+只动这些路径的合并不再部署、不再重启，所以线上那条部署对应的提交可以落后于 main 的最新提交；动到别的任何文件（`judge/`、`banks/`、`config/`、`requirements.txt`、`Procfile`、`railway.json`，以及这里没列的新路径）照旧部署。空提交也不再触发部署，要原样再部署一次就在 Railway 控制台手动点。
+
+- **改排除项之前**：只能排除服务不读的路径。服务从 `uvicorn judge.api:app` 起，读的是 `judge/`、`banks/`（含 `banks/vendor/tv_feature_bank.py`）和 `config/`；`judge/` 哪天 import 了 `scripts/` 下的模块，就把 `scripts/` 那两条拿掉。每个目录写两条（`!/docs/` 和 `!/docs/**`）：按 git 自己的 gitignore 规则，父目录还被 `/**` 命中时里面的文件反选不回来，只写 `!/docs/**` 排除不掉；逐文件比对的实现两种写法结果一样，所以两条都写。`tests/test_railway_watch_patterns.py` 钉住：第一条是全包含、后面只有排除项、目录成对、排除项碰不到上面这几样。排除项写错或漏写，最坏是和以前一样每次合并都部署。
+- **上线后怎么验证**：加上这份配置的那次合并改了 `railway.json`，Railway 上应当有一条新部署（没有就是全包含那条没起作用，先把 `watchPatterns` 撤掉再查）；之后第一次只改文档的合并，Railway 上应当没有新的构建，线上生效的还是上一条部署。
+
 ## 数据出境、暗题、闸二门禁
 
 - **数据出境**（docs/00 #7，`judge/policy.py` + `config/data_policy.yaml`）：公开内容（note / external_note / comment）直接跑；未发布稿（aw_version / ssll_sample）必须带 `project`，
