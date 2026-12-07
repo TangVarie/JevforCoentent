@@ -36,7 +36,7 @@ Generator = Callable[..., list]  # (prompt: str, n: int = 1) -> list[str]
 
 # ── 写前：brief → 项目层题库 ────────────────────────────────────────────
 
-def compile_project_bank(brief: dict, name: str = "project", model: str = "jev-1.13.0") -> Bank:
+def compile_project_bank(brief: dict, name: str = "project", model: str = "jev-1.14.0") -> Bank:
     """brief 形状（都可选）：
       intents:  [{"label": "烟瘾场景", "means": "…"}, …]   每段要承担的意图清单
       hard_rules: [{"id": "no_efficacy", "ask": "有没有承诺疗效？", "yes": "…", "no": "…", "want": false}, …]

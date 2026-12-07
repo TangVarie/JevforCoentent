@@ -17,7 +17,7 @@ POST https://api.typesafe.ai/v1/systemone
     "评论账号": "合成读者甲", "评论时间地区": "06-18 浙江",
     "评论原文": "海归回来真的容易两眼一抹黑 样例求职的老师帮我把海外实习讲成了国内听得懂的话"
   },
-  "model": "jev-1.13.0",
+  "model": "jev-1.14.0",
   "questions": {
     "speech_act":   {"type": "choice", "instructions": "这条评论在做什么？只选最主要的一种。",
                      "criteria": {"提问": "向作者或其他人问事情（在哪里、多少钱、怎么联系、文科能不能做）",

@@ -253,8 +253,10 @@ def test_C4_released_once_byte_identical_and_legacy_contract():
     assert trusted["returned_reference_sha256"] == "953dc0975d58574045324d55b7f01b97a352b724c12e2c08ee8ff616045341d3"
     # 2026-10-16 owner 验收 D-112：C4 原样发布成 comment_reader_v0.6（只加了 status / frozen_sha256 两行元数据，
     # 规范化 digest 不变）；候选目录那份仍不参与 runtime 发现。
-    released = [n for n, p in discover(E.ROOT / "banks").items() if E.load_bank(p).version == bank.version]
-    assert released == ["comment_reader_v0.6"]
+    # 2026-12-07（D-192 切换）：comment_reader_v0.7 是同一份 C4 题目、同一个 bank_version，只把模型换成 jev-1.14.0，
+    # 所以带这个 bank_version 的发布版有两份；v0.6 的 digest 仍然等于候选（D-112 的绑定），v0.7 只有模型行不同。
+    released = sorted(n for n, p in discover(E.ROOT / "banks").items() if E.load_bank(p).version == bank.version)
+    assert released == ["comment_reader_v0.6", "comment_reader_v0.7"]
     assert E.load_bank(discover(E.ROOT / "banks")["comment_reader_v0.6"]).sha256 == bank.sha256
     with pytest.raises(ValueError, match="limited to"):
         E.candidate_for(C.BANK, E.load_bank(E.BANK))

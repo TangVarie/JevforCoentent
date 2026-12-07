@@ -1,3 +1,9 @@
+# Jev · 2026-12-07：换到 jev-1.14.0（D-192 第 5 条）
+
+owner 12-07 同意切换（truth-vault DECISIONS D-199 第 2 条）。这次 PR 加了 `banks/comment_reader_v0.7.yaml`：和 v0.6 同题，只把模型换成 `jev-1.14.0`，digest 是 `297646db…`。写手评论工具和评论回填改用它；在用的六份题库和代码里的默认模型都改成 `jev-1.14.0`；冻结的题库、合同和评测产物都没动。做法、不动的清单和怎么退，见 [docs/jev-upgrade-1.14.md](docs/jev-upgrade-1.14.md) 文末「切换」一节。合并会让 Railway 的 `judge` 重新部署；要在 2026-12-13 16:00 UTC 之前上线，部署时刻记进 truth-vault D-192 和 W-62。合并后核：`/health` 的题库里有 `comment_reader_v0.7`；新写进账本的行 extractor 是 `jev:1.14.0`。
+
+---
+
 # Jev · 2026-11-18：I-35 封面试点（手动 workflow `cover-pilot`）
 
 TV 里没有飞书首图的 310 篇爆帖，封面能不能从发布链接经 TikHub 详情接口拿到（TV [OPEN-ITEMS I-35](https://github.com/TangVarie/truth-vault/blob/main/OPEN-ITEMS.md)、[docs/33 第 7 节](https://github.com/TangVarie/truth-vault/blob/main/docs/33-first-image-trial.md)）。owner 11-18 同意先花约 0.7 元试 10 篇。本仓加了一条只能手动点的命令和 workflow：`plan`（默认，只读 TV、不花钱）、`rehearse`（假服务上空跑全流程、不花钱）、`run`（最多 10 次详情、0.75 元，写死在代码里；confirm=I-35、只在 main；git tag `cover-pilot-i35-run-claimed` 认领唯一一次；周一、周四 02:00–13:00 UTC 拒跑）。不加任何新密钥或环境变量，不写库，定时任务不变，产物只有计数。合并会让 Railway 重启 Jev 服务（服务代码没变），别在夜跑调 Jev 的时候合。**还没跑**：合并后先 `plan`、再 `rehearse`、再 `run`，结果填进 [docs/cover-pilot-2026-11-18.md](docs/cover-pilot-2026-11-18.md)「结果」，再开 TV 只改文档的 PR 更新 I-35。

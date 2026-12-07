@@ -16,7 +16,9 @@ from .jev_client import JevError
 # 2026-11-03：默认自然点名、无整组点名配额；亲历/推荐分类不再自动送复核，事实依据由调用方核实。
 # register / reader_value / arranged 只给提示。运营侧整套（comment_intent、is_scripted）没有验收过，同样只提示
 # （测试钉住：运营侧题库的每道题都在这里，新加的运营题不会悄悄变成门槛）。
-READER_BANK = "comment_reader_v0.6"
+# 2026-12-07 owner 同意 D-192 的切换（truth-vault DECISIONS D-199 第 2 条）：改用 comment_reader_v0.7，题目和 bank_version
+# 与 v0.6 一字不差，只把模型从 jev-1.13.0 换成 jev-1.14.0（digest 297646db…）。v0.6 原样留着，D-112 的合同和评测仍绑它。
+READER_BANK = "comment_reader_v0.7"
 ADVISORY = frozenset({"register", "reader_value", "arranged", "comment_intent", "is_scripted"})
 # 整组评论区题库 comment_thread_v0.4 不在 D-112 范围、没验收过：四道模型题同样只提示（不判不过、歧义或漏答不送复核）。
 # 仍然判定的只有显式配置的点名条数上限（named_count）和每条评论自己的门槛题 / 复核。测试钉住整组题库的每道题都在这里。
