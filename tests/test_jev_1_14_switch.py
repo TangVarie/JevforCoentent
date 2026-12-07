@@ -3,7 +3,7 @@
 
 钉住三件事：
   · 写手评论工具和评论回填用的 comment_reader_v0.7 和 D-112 验收的 v0.6 只差模型一行（另两行是剔出 digest 的元数据）；
-  · 在用的题库（每个家族的最新版）和代码默认都是 jev-1.14.0，被取代的老版本、候选和 gold 题库照旧是 1.13.0；
+  · 在用的题库（每个家族的最新版）和代码默认都是 jev-1.14.0；切换时已被取代的老版本和已有的候选（按名字列）照旧是 1.13.0，gold 不写模型；
   · D-112 / D-192 的合同和评测产物一个字节都没动（评测器靠它们核对 1.13 存档）。
 """
 from __future__ import annotations
@@ -62,23 +62,31 @@ def test_writer_comment_tool_and_backfill_use_v07():
     assert B.READER == BANKS / "comment_reader_v0.7.yaml"
 
 
+# 切换那一刻已经被取代 / 已有的候选：按名字钉在 1.13.0。以后再升版本、再写 1.14 的候选，不受这条约束。
+FROZEN_ON_113 = ("comment_ops_v0.1", "comment_reader_v0.3", "comment_reader_v0.4", "comment_reader_v0.6",
+                 "comment_thread_v0.2", "comment_thread_v0.3", "human_feel_para_v0.1")
+CANDIDATES_ON_113 = ("comment_reader_v0.5_candidate.yaml", "comment_reader_v0.5_candidate1.yaml",
+                     "comment_reader_v0.5_candidate2.yaml", "comment_reader_v0.6_candidate4.yaml")
+
+
 def test_live_banks_are_on_114_and_old_candidate_gold_banks_stay_on_113():
     from judge.api import latest_banks
     from judge.banks import discover
 
     found = discover(BANKS)
     latest = latest_banks(found)
-    superseded = {old for olds in latest.values() for old in olds}
+    for name in FROZEN_ON_113:
+        assert _model_line(found[name]) == OLD, name
     for name, path in found.items():
         model = _model_line(path)
         if path.parent.name == "vendor":
             assert model is None, name          # TV 的 fq 题库不写模型，用代码默认（见下一条）
         elif name in latest:
-            assert model == NEW, name
-        else:
-            assert name in superseded and model == OLD, name
-    for path in sorted((BANKS / "candidates").glob("*.yaml")) + sorted((BANKS / "gold").glob("*.yaml")):
-        assert _model_line(path) in (OLD, None), path.name
+            assert model == NEW, name           # 每个家族的最新版都在 1.14 上
+    for fname in CANDIDATES_ON_113:
+        assert _model_line(BANKS / "candidates" / fname) == OLD, fname
+    for path in sorted((BANKS / "gold").glob("*.yaml")):
+        assert _model_line(path) is None, path.name     # gold 不写模型（不送 Jev 判），别给它加
 
 
 def test_code_defaults_are_114():

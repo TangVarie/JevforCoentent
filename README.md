@@ -161,7 +161,7 @@ Railway 从 main 部署 `judge` 服务，每次部署都会重启它；写作台
 `judge/comments.py`：评论位（Slot）是目标画像——要做什么、能不能点名、要不要接住帖子、读者能拿到什么；默认一组 = 提问 ×2 + 补充经验 ×1 + 贴主回复答疑 ×1，brief 可换。
 **2026-11-03 评论口径**：各位默认允许自然点名品牌，不要求条条点名；`max_named` 默认 `null`，没有固定点名配额，显式整数上限和 `may_name_brand=false` 仍有效。
 经验和答疑位允许有真实素材依据的体验、评价和推荐。「亲历背书 / 旁观推荐」只作表达分类和标记，不因分类自动送复核，也不证明事实属实；生成端仍须核对素材，不编造使用事实。
-冻结 `comment_reader_v0.6` 的题面和 digest 不变，其中旧 `feeds` 的高风险路由说明由上述现行路由覆盖；12-07 起线上用的 `comment_reader_v0.7` 题面相同（只换模型），同样适用。
+冻结 `comment_reader_v0.6` 的题面和 digest 不变，其中旧 `feeds` 的高风险路由说明由上述现行路由覆盖；D-192 切换部署以后线上用的 `comment_reader_v0.7`（owner 12-07 同意；部署时刻见 truth-vault D-192）题面相同（只换模型），同样适用。
 写手通过 HTTP 判候选时，四项门槛题和门槛漏答/歧义复核照常；语气、价值、像安排及整组四道模型题仅作提示，见 [评论接口口径](docs/comment-tools-rollout-2026-10-12.md)。
 内部 `produce_comments(client, generator, post, slots, prompt_for, reader=…, thread=…, ops=…)` 仍按所传题库生成候选、给修改单并处理整组结果；它保留原来的整组模型门槛，不等同于写手 HTTP 的提示口径。
 题干里按篇变的部分（帖子要点、主体是机构还是产品）由 `fill_for(post)` 填占位符；漏填会报错，不会拿别的帖子的要点去判。占位符只认英文标识符（`{post_points}`）；模板里写成 `{帖子要点}` 这种填不进去的花括号也按漏填报错（2026-11-25，TV S-18），只查模板原文、不查填进去的帖子正文。
@@ -182,7 +182,7 @@ I-35 封面试点（`scripts/cover_pilot.py`，手动 workflow `cover-pilot`，2
 
 ## 三个仓库怎么接
 
-- **truth-vault**：两份迁移已落进 TV 的 `schemas/`（排在 notes_v1_13 之后）；特征层用 `scripts/fq_shadow.py --from-db` 影子跑，过线后 worker 的 `/annotate-features` 改调 `/judge`（extractor = `jev:1.13.0`，run_tag = primary），Opus 路径留作备份；`annotate_feature_pass` 的续跑判据从 `llm:%` 改成按 extractor 传入。
+- **truth-vault**：两份迁移已落进 TV 的 `schemas/`（排在 notes_v1_13 之后）；特征层用 `scripts/fq_shadow.py --from-db` 影子跑，过线后 worker 的 `/annotate-features` 改调 `/judge`（extractor = `jev:<模型版本>`，写这段时是 `jev:1.13.0`、D-192 切换后是 `jev:1.14.0`；run_tag = primary），Opus 路径留作备份；`annotate_feature_pass` 的续跑判据从 `llm:%` 改成按 extractor 传入。
 - **autowriter / deskcore**：`commit_drafts` 写锁释放后 HTTP 调 `/judge_draft`（带 project；层与硬约束按数据出境规则定），答案落 `note_feature_answers(aw_version)`，返回里带修改单；判失败只记状态，不影响入库。deskcore 保持零 LLM。写手的 `judge_draft` / `repair_plan_for` / `list_banks` 也由 deskcore 转发到同一个 `/judge_draft`（2026-10-09 autowriter#95：写手不装本仓、不持 judge 密钥）；`judge.mcp_server` 这个 stdio 薄客户端只给内部 / 运维机器。
 - **sanshengliubu**：网感循环的二审影子跑 `/judge`（题库 `ssll_critic_v0.1`，advisory，只写进 `_jev_arbitration` 与 stage_log，不改分流）；`sample_one_cell` 保留正文后用 `feature_questions_v0_1 + human_feel_para` 判 5 篇 / cell；`comment_seeds` 走 `comments.produce_comments`（工部·构建出候选，本仓判和换位）。
 

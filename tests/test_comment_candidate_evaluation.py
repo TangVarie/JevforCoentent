@@ -245,7 +245,7 @@ def test_receipt_cannot_be_reused_for_another_output_batch(packet):
         C.evaluate(**{**packet, "output": packet["output"].parent / "different"}, authorization=auth)
 
 
-def test_C4_released_once_byte_identical_and_legacy_contract():
+def test_C4_released_as_v06_byte_identical_and_as_v07_model_only_and_legacy_contract():
     bank = C.candidate()
     trusted = json.loads((E.ROOT / "config/comment_candidate4_diagnostic_contract.json").read_text())
     assert trusted["scope_counts"] == {"synthetic_specification": 20,

@@ -1,6 +1,6 @@
 # Jev · 2026-12-07：换到 jev-1.14.0（D-192 第 5 条）
 
-owner 12-07 同意切换（truth-vault DECISIONS D-199 第 2 条）。这次 PR 加了 `banks/comment_reader_v0.7.yaml`：和 v0.6 同题，只把模型换成 `jev-1.14.0`，digest 是 `297646db…`。写手评论工具和评论回填改用它；在用的六份题库和代码里的默认模型都改成 `jev-1.14.0`；冻结的题库、合同和评测产物都没动。做法、不动的清单和怎么退，见 [docs/jev-upgrade-1.14.md](docs/jev-upgrade-1.14.md) 文末「切换」一节。合并会让 Railway 的 `judge` 重新部署；要在 2026-12-13 16:00 UTC 之前上线，部署时刻记进 truth-vault D-192 和 W-62。合并后核：`/health` 的题库里有 `comment_reader_v0.7`；新写进账本的行 extractor 是 `jev:1.14.0`。
+owner 12-07 同意切换（truth-vault DECISIONS D-199 第 2 条，在 truth-vault#356）。这次 PR 加了 `banks/comment_reader_v0.7.yaml`：和 v0.6 同题，只把模型换成 `jev-1.14.0`，digest 是 `297646db…`。写手评论工具和评论回填改用它；在用的六份题库和代码里的默认模型都改成 `jev-1.14.0`；冻结的题库、合同和评测产物都没动。做法、不动的清单和怎么退，见 [docs/jev-upgrade-1.14.md](docs/jev-upgrade-1.14.md) 文末「切换」一节。合并会让 Railway 的 `judge` 重新部署；要在 2026-12-13 16:00 UTC 之前上线，部署时刻记进 truth-vault D-192 和 W-62。合并后核：`/health` 的题库里有 `comment_reader_v0.7`；新写进账本的行 extractor 是 `jev:1.14.0`。合并前先让 TV 的外部方向复核能分开两个抽取器（同一节「TV 那边要先改」），否则切换后第一个周一会整题不判。
 
 ---
 

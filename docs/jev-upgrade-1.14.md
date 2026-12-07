@@ -1,7 +1,7 @@
 # Jev 1.13.0 → 1.14.0：先复核，再切换
 
 > 2026-12-01 起草。合同 `config/jev_upgrade_1_14_contract.json`，脚本 `scripts/evaluate_jev_upgrade.py`，工作流 `jev-upgrade-eval`。
-> **结果（12-01）：通过。** 37 条上门槛题 138/148，和 1.13 打平，歧义从 18 格降到 13 格。见 [`docs/jev-upgrade-1.14/`](jev-upgrade-1.14/README.md)。切换还没做，要等 owner 验收。**12-07：owner 同意切换**，切换见文末「切换」一节。
+> **结果（12-01）：通过。** 37 条上门槛题 138/148，和 1.13 打平，歧义从 18 格降到 13 格。见 [`docs/jev-upgrade-1.14/`](jev-upgrade-1.14/README.md)。当时切换还没做，要等 owner 验收。**12-07：owner 同意切换**，切换见文末「切换」一节。
 > 12-01 10:02 UTC 合同登记为 truth-vault **D-192**（[truth-vault#335](https://github.com/TangVarie/truth-vault/pull/335)）。owner 让 Claude 代办下面「owner 要做的四步」，净少格数上限按提议值 3 登记、没有改。登记时还没调过 `jev-1.14.0`。
 
 > **补记（12-01 10:25 UTC，第一次 `validate` 之后、任何 1.14 调用之前）**：
@@ -65,11 +65,12 @@
 
 ## 切换（2026-12-07）
 
-owner 12-07 在对话里说「Jev从1.13切到1.14」，这就是上面「通过之后」要等的验收（truth-vault DECISIONS D-199 第 2 条，记进 D-192）。fq 要不要先在 50 篇上做影子对比，owner 没要，照 D-192 的缺省一起切。切换 PR 照「通过之后」那三条做：
+owner 12-07 在对话里说「Jev从1.13切到1.14」，这就是上面「通过之后」要等的验收（truth-vault DECISIONS D-199 第 2 条，在 [truth-vault#356](https://github.com/TangVarie/truth-vault/pull/356)；部署时刻上线后记进 D-192）。fq 要不要先在 50 篇上做影子对比，owner 没要，照 D-192 的缺省一起切。切换 PR 照「通过之后」那三条做：
 
 - **评论读者**：新加 `banks/comment_reader_v0.7.yaml`。它是 v0.6 的逐字节拷贝，只改了三行：`model` 换成 `jev-1.14.0`；`status` 行的注释；`frozen_sha256` 填新的 digest。后两行不进 digest。题目和 `bank_version: cb-v0.6-candidate4` 都没动，所以新 digest 是 `297646dbc8faf33495c6804d1fb41348f5ec349d40ec1b3497fcba9325d8f8f0`。`judge/comment_api.py` 的 `READER_BANK` 和 `scripts/backfill_comments.py` 的 `READER` / `READER_NAME` 改指 v0.7。`/banks` 只列每个家族的最新版，所以 v0.7 会自动顶掉 v0.6。v0.6 原样留着，账本里有它的行。
-- **其余题库**：在用的六份（每个家族的最新版：平台、人感段级、运营、整组评论、外部分诊、二审）只把 `model` 行改成 `jev-1.14.0`，它们的 digest 跟着变；仓库里没有任何地方钉这几份的 digest。fq 题库（vendor）本身不写模型，摘要不变，靠的是 `judge/banks.py` 两处默认值；这两处和 `judge/loop.py` 项目题库的默认值都改成 `jev-1.14.0`。写作台规则编译出来的内联题库也不写模型，同样走这个默认值。
-- **不动的**：v0.6 / v0.4 / v0.3 和其他被取代的老版本、`banks/candidates/*`、`banks/gold/*`、`banks/vendor/*`，本合同（`switch_accepted` 仍是 false），D-112 的合同和参考，这次复核和 D-112 的结果文件，`scripts/evaluate_*`。`tests/test_jev_1_14_switch.py` 把这些钉住。
+- **其余题库**：在用的六份（每个家族的最新版：平台、人感段级、运营、整组评论、外部分诊、二审）只把 `model` 行改成 `jev-1.14.0`（整组评论 `comment_thread_v0.4` 不在「通过之后」点名的三条里，按 D-192「其余题库」一起切），它们的 digest 跟着变；仓库里没有任何地方钉这几份的 digest。fq 题库（vendor）本身不写模型，摘要不变，靠的是 `judge/banks.py` 两处默认值；这两处和 `judge/loop.py` 项目题库的默认值都改成 `jev-1.14.0`。写作台规则编译出来的内联题库也不写模型，同样走这个默认值。
+- **不动的**：v0.6 / v0.4 / v0.3 和其他被取代的老版本、`banks/candidates/*`、`banks/gold/*`、`banks/vendor/*`，本合同（`switch_accepted` 仍是 false），D-112 的合同和参考，这次复核和 D-112 的结果文件，`scripts/evaluate_*`。`tests/test_jev_1_14_switch.py` 钉住其中的模型行（切换时已被取代的版本和已有候选按名字列在 1.13.0，gold 不写模型）、v0.6 的 digest 和六份合同 / 结果 JSON 的字节；vendor 的字节由 `SHA256SUMS` 的测试钉；`scripts/evaluate_*` 和 v0.3 / v0.4 / 候选 / gold 的其余字节没有测试钉，靠 diff 复核。
 - **账本**：新行的 extractor 是 `jev:1.14.0`，主键和 1.13 的行不同，两批分开放。历史行不重判（重判要花钱，D-192）。
-- **上线**：合并会让 Railway 的 `judge` 服务重新部署一次。要在 2026-12-13 16:00 UTC（北京 12-14 0 点，W-62 读数窗口开始）之前上线，部署时刻记进 truth-vault 的 D-192 和 W-62。外部语料、评论回填、fq 影子跑这几个 Actions 任务读 main，下一次跑就用上新版本。
-- **怎么退**：Railway 上把 `judge` 回滚到 12-02 那次部署（`6c431f6`），再开 PR revert 这次的合并，好让 Actions 读到的 main 也回去。已经写进账本的 `jev:1.14.0` 行留着，不用清。
+- **上线**：合并会让 Railway 的 `judge` 服务重新部署一次。要在 2026-12-13 16:00 UTC（北京 12-14 0 点，W-62 读数窗口开始）之前上线，部署时刻记进 truth-vault 的 D-192 和 W-62。外部语料、评论回填这两个 Actions 任务读 main，下一次跑就用上新版本；`scripts/fq_shadow.py` 是手动脚本，下次手动跑时同样用 1.14.0。合并前开始、还没跑完的评论回填不要 `resume`，开一次新的（旧行的 digest 和 extractor 对不上，会整批重判）。
+- **TV 那边要先改**：切换以后，下一次外部语料跑完，TV 周一的外部方向复核（`scripts/check_external_direction.py`）会在同一道题上看到 `jev:1.13.0` 和 `jev:1.14.0` 两个抽取器的行；现在的写法是整题标「混了不判」。TV 另开 PR 改成按抽取器分开、不混着算（D-199，记在 D-192），最好在这个 PR 合并之前合，最晚在切换后第一个周一的复核之前。
+- **怎么退**：Railway 上把 `judge` 回滚到这次合并之前在跑的那条部署（写这段时是 12-02 的 `6c431f6`；Jev #47 要是先合，就是 #47 那条），再开 PR revert 这次的合并，好让 Actions 读到的 main 也回去。已经写进账本的 `jev:1.14.0` 行留着，不用清。
