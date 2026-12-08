@@ -45,6 +45,21 @@ DETAIL_PROBE = 5           # 连着这么多篇取全文失败（接口报错或
 DETAIL_GIVE_UP_RUNS = 3
 DETAIL_SAMPLES = 3         # 每次运行留几份详情脱敏结构进产物，字段变了能直接看（不留正文/账号）
 SEARCH_SAMPLES = 1         # 每次运行留几份「一条笔记都没认出来」的搜索原始返回进产物（脱敏），格式变了能直接看
+# S-18（2026-12-08）：12-07 那趟 33 个第 2 页里 32 个因「首页没有返回 search_id / search_session_id」跳过，而首页都是满的 20 条，
+# 不是「没有下一页」。官方文档只说翻页时回传首页给的这两个值，没说它们在返回的哪一层。下面这份探针只记【键名骨架】
+# （值一律换成类型和长度；不像字段名的键也换成占位），不记关键词、正文、账号；一趟留 SESSION_PROBES 份，进产物 session_probes。
+SESSION_PROBES = 1
+_PROBE_KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,40}")
+_PROBE_ID_LIKE = re.compile(r"[0-9A-Fa-f]{8,}")   # 像 id 的键（字母开头的十六进制 note_id / user_id 也算）一律换占位
+
+
+def _probe_key_name(k: Any) -> str:
+    """S-18 探针的键名：像字段名的留着；中文、带符号、太长、像 id（8 位以上十六进制，或带 3 个以上数字）的换成占位。"""
+    if not isinstance(k, str) or not _PROBE_KEY.fullmatch(k):
+        return "<键>"
+    if _PROBE_ID_LIKE.fullmatch(k) or sum(c.isdigit() for c in k) >= 3:
+        return "<键>"
+    return k
 # Jev 回了 200 却没答（missing）或答案不在选项里（out_of_vocab）：这篇「没判成」，不是「判了是否」。
 # 设计内的无效（no_title / text_too_short / evidence_not_found / span_truncated）是判完了的结论，照常入账本。
 JEV_INCOMPLETE = frozenset({INVALID_MISSING, INVALID_OUT_OF_VOCAB})
@@ -319,6 +334,47 @@ def _detail_diagnostic(raw: Any, api_key: str = "") -> Any:
     return shape(safe)
 
 
+def _key_skeleton(obj: Any, depth: int = 0) -> Any:
+    """S-18 探针：只留键名和值的类型 / 长度。键名不像字段名（中文、长 id、带符号）的换成占位，免得把 id 当键名的映射带出来。"""
+    if depth > 8:
+        return "…"
+    if isinstance(obj, dict):
+        out: dict = {}
+        for k, v in obj.items():
+            name = _probe_key_name(k)
+            if name in out:
+                continue
+            out[name] = _key_skeleton(v, depth + 1)
+        return out
+    if isinstance(obj, list):
+        return {"list": len(obj), "first": _key_skeleton(obj[0], depth + 1)} if obj else {"list": 0}
+    if obj is None or isinstance(obj, bool):
+        return type(obj).__name__
+    if isinstance(obj, str):
+        return f"str({len(obj)})"
+    return type(obj).__name__
+
+
+def _session_path(obj: Any, path: str = "", depth: int = 0) -> str:
+    """和 _find_session 走同一条路，回的是找到时那一层的键路径（只有键名和下标；像 id 的键名换成 <键>），报告里写「在哪找到的」。"""
+    if depth > 5:
+        return ""
+    if isinstance(obj, dict):
+        if any(isinstance(obj.get(k), (str, int)) and obj[k] not in ("", 0) for k in ("search_id", "search_session_id")):
+            return path or "(顶层)"
+        for k, v in obj.items():
+            name = _probe_key_name(k)   # 键名照骨架一样换占位：路径会打进公开的 Actions 日志（Codex on #53）
+            r = _session_path(v, f"{path}.{name}" if path else name, depth + 1)
+            if r:
+                return r
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj[:5]):
+            r = _session_path(v, f"{path}[{i}]", depth + 1)
+            if r:
+                return r
+    return ""
+
+
 def _find_session(obj: Any, depth: int = 0) -> dict:
     """搜索返回里的翻页会话：TikHub 要求第 2 页起回传首页给的 search_id / search_session_id（官方 OpenAPI 的「翻页说明」）。"""
     if depth > 5:
@@ -349,6 +405,8 @@ class TikHubClient:
         self._sessions: dict = {}          # (keyword, sort_type) → {search_id, search_session_id}，翻页时回传
         self.detail_samples: list = []     # 前 DETAIL_SAMPLES 份详情原始返回，进产物
         self.search_samples: list = []     # 前 SEARCH_SAMPLES 份「一条笔记都没认出来」的搜索返回（脱敏），进产物
+        self.session_probes: list = []     # S-18：前 SESSION_PROBES 份「首页有笔记、却没找到翻页会话」的键名骨架，进产物
+        self.session_stats: dict = {"first_pages": 0, "found": 0, "found_at": ""}   # 有笔记的首页几次、其中拿到会话几次、在哪一层
         if not self.api_key and not mock:
             raise RuntimeError("没有 TIKHUB_API_KEY")
 
@@ -397,7 +455,18 @@ class TikHubClient:
             found = _find_session(raw)
             if found:
                 self._sessions[(keyword, sort_type)] = found
+            if page == 1 and notes:
+                self._note_session_probe(sort_type, len(notes), raw, bool(found))
         return notes, raw
+
+    def _note_session_probe(self, sort_type: str, n_notes: int, raw: Any, found: bool) -> None:
+        st = self.session_stats
+        st["first_pages"] += 1
+        if found:
+            st["found"] += 1
+            st["found_at"] = st["found_at"] or _session_path(raw)
+        elif len(self.session_probes) < SESSION_PROBES:
+            self.session_probes.append({"page": 1, "sort_type": sort_type, "notes": n_notes, "skeleton": _key_skeleton(raw)})
 
     def _keep_search_sample(self, keyword: str, page: int, sort_type: str, raw: Any) -> None:
         if len(self.search_samples) < SEARCH_SAMPLES:
@@ -462,6 +531,8 @@ class RunReport:
     given_up_ids: list = field(default_factory=list)   # 上面那几篇的 note_id（报告的出错列表里标出来：它们进了 seen）
     detail_samples: list = field(default_factory=list)
     search_samples: list = field(default_factory=list)
+    session_probes: list = field(default_factory=list)   # S-18 探针：键名骨架（见 SESSION_PROBES）
+    session_stats: dict = field(default_factory=dict)    # S-18：有笔记的首页几次、其中拿到翻页会话几次、在哪一层
     warnings: list = field(default_factory=list)    # 不至于红、但要人看一眼的（某品类搜了几页一条笔记都没认出来）
     systemic_failure: str = ""     # 全部搜索或全部笔记都失败：供应商 / Jev 挂了或密钥失效，脚本要让 job 红
     kept_notes: list = field(default_factory=list)
@@ -678,6 +749,8 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
     rep.calls = provider.budget.calls; rep.spent_usd = provider.budget.spent
     rep.detail_samples = list(provider.detail_samples)
     rep.search_samples = list(getattr(provider, "search_samples", []))
+    rep.session_probes = list(getattr(provider, "session_probes", []))
+    rep.session_stats = dict(getattr(provider, "session_stats", {}) or {})
     for name, s in rep.per_category.items():
         if s["candidates"]:
             continue
@@ -767,6 +840,11 @@ def render_report(rep: RunReport, cfg: dict) -> str:
          "| 品类 | 搜索页 | 候选 | 分诊通过 | 取全文 | 太短 | 打标 | 出错 | 备注 |", "|---|---|---|---|---|---|---|---|---|"]
     for name, s in rep.per_category.items():
         L.append(f"| {name} | {s['searched']} | {s['candidates']} | {s.get('triaged', 0)} | {s['fetched']} | {s.get('short', 0)} | {s['judged']} | {s.get('errors', 0)} | {s.get('note', '')} |")
+    ss = rep.session_stats or {}
+    if ss.get("first_pages"):
+        L += ["", f"翻页会话（S-18）：有笔记的首页 {ss['first_pages']} 次，其中拿到 search_id / search_session_id {ss.get('found', 0)} 次"
+                  + (f"（在 {ss['found_at']} 那一层）" if ss.get("found_at") else "")
+                  + ("；没拿到的那份返回只留了键名骨架，见产物 session_probes。" if rep.session_probes else "。")]
     if rep.detail_unparseable:
         L += ["", f"取全文返回里找不到正文 {rep.detail_unparseable} 篇（同一趟再碰到不再取）；其中连续 {DETAIL_GIVE_UP_RUNS} 趟都这样、"
                   f"这一趟记进 seen 以后不再取的 {rep.detail_given_up} 篇。"]

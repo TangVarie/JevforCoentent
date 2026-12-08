@@ -103,7 +103,8 @@ def main():
         Path(args.rows).write_text(json.dumps({"run_id": run_id, "external_notes": note_rows, "answers": rep.rows}, ensure_ascii=False), encoding="utf-8")
     if args.raw:
         Path(args.raw).write_text(json.dumps({"run_id": run_id, "kept": rep.kept_notes, "detail_samples": rep.detail_samples,
-                                              "search_samples": rep.search_samples}, ensure_ascii=False, indent=1), encoding="utf-8")
+                                              "search_samples": rep.search_samples, "session_probes": rep.session_probes,
+                                              "session_stats": rep.session_stats}, ensure_ascii=False, indent=1), encoding="utf-8")
     for w in rep.warnings:
         print(f"::warning::{w}", file=sys.stderr)
     if rep.stopped_reason:
