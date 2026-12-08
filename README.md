@@ -1,6 +1,6 @@
 # judge —— BYWOOD 内容生产的共用判定服务（Jev）
 
-> **评论线云端交接**：[完整中文交接、180条对照及完整Excel/交接包](docs/handoff/2026-10-15/README.md)，可直接在GitHub阅读。
+> **评论线云端交接**：[完整中文交接和180条对照](docs/handoff/2026-10-15/README.md)，可直接在GitHub阅读；完整Excel和交接包已于2026-12-08删除，对照页里的品牌、人名等换成了项目代号和泛称，见该页说明。
 
 > **接手当前进度（2026-10-15）先读 [HANDOFF.md](HANDOFF.md)**：本轮检查、已合并改动、生产验证、未完成事项和下一步执行顺序。
 
@@ -20,7 +20,7 @@
 | `config/` | `external_corpus.yaml`：品类、关键词、排序、页数、每次 / 每月上限、预算——量级和频率都在这里改 · `data_policy.yaml`：处方药项目、合同已清出境的项目、放行项目层的项目 · `hidden_rotation.yaml`：暗题的比例与手工指定 |
 | `migrations/` | `notes_v1_17_judge_subjects.sql`（账本加 comment / ssll_sample / external_note，prob 口径统一）· `notes_v1_18_external_notes.sql`（外部笔记表 + 参考分布视图 `v_external_reference`） |
 | `fixtures/` | 50 篇合成笔记、6 篇合成评论关联帖和 33 条合成评论，保留输入结构供离线演示；不是人工金标准。真实样本及关联答案 TSV 已从当前树移除，见 `fixtures/README.md`；`comment_cases.json`、`thread_cases.json` 两个评论用例 2026-11-15 起也是合成的 |
-| `docs/` | 历史实跑报告与拍板记录；2026-10-15 的真实交接 case/Excel/ZIP 按该批明确公开许可保留，不能据 fixture 合成化宣称全仓已无真实素材 |
+| `docs/` | 历史实跑报告与拍板记录；2026-10-15 的真实交接 case 阅读页和完整 Excel/ZIP 已于 2026-12-08 删除（owner 同意清理旧内容），只留统计；历史提交里还有，不能宣称全仓历史已无真实素材 |
 | `tests/` | 合成工程测试（本轮功能基线200项），全 mock（评论回路用按关键词给答案的假 Jev；MCP 薄客户端的 urllib 打到进程内 TestClient），不联网 |
 
 ## 跑起来
