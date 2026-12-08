@@ -1,3 +1,11 @@
+# Jev · 2026-12-08：处方药项目 LKN 放行（truth-vault D-155）
+
+owner 12-08 答 truth-vault D-155：12-01 新来的处方药项目，合同允许把未发布稿交给模型分析。照 OKMAN 10-08 的先例，`config/data_policy.yaml` 把 `LKN`（三省六部 / MCP 用）和 `LKN_phase1`（写作台走的 TV 项目号）同时加进 `rx_projects` 和 `rx_cleared`。放行后和 OKMAN 一样：未发布稿跑通用层 + 平台层，项目层看 `project_layer_cleared`（现在是 `"*"`）。药名不进任何仓库。
+
+合并会重新部署 judge（`config/` 在监视路径里）。合并后核：`/health` 的 `policy_sha256` 等于这份文件的 sha256。TV 那边接这张表（W-69 ② Phase C）要等这一步上线以后再做，而且不对这张表跑 onboarder。
+
+---
+
 # Jev · 2026-12-07：换到 jev-1.14.0（D-192 第 5 条）
 
 owner 12-07 同意切换（truth-vault DECISIONS D-199 第 2 条，在 truth-vault#356）。这次 PR 加了 `banks/comment_reader_v0.7.yaml`：和 v0.6 同题，只把模型换成 `jev-1.14.0`，digest 是 `297646db…`。写手评论工具和评论回填改用它；在用的六份题库和代码里的默认模型都改成 `jev-1.14.0`；冻结的题库、合同和评测产物都没动。做法、不动的清单和怎么退，见 [docs/jev-upgrade-1.14.md](docs/jev-upgrade-1.14.md) 文末「切换」一节。合并会让 Railway 的 `judge` 重新部署；要在 2026-12-13 16:00 UTC 之前上线，部署时刻记进 truth-vault D-192 和 W-62。合并后核：`/health` 的题库里有 `comment_reader_v0.7`；新写进账本的行 extractor 是 `jev:1.14.0`。合并前先确认 truth-vault#356 已合（TV 的外部方向复核改成分开两个抽取器，同一节「TV 那边要先改」），否则切换后第一个周一会整题不判。
