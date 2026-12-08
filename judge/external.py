@@ -356,14 +356,15 @@ def _key_skeleton(obj: Any, depth: int = 0) -> Any:
 
 
 def _session_path(obj: Any, path: str = "", depth: int = 0) -> str:
-    """和 _find_session 走同一条路，回的是找到时那一层的键路径（只有键名和下标），报告里写「在哪找到的」。"""
+    """和 _find_session 走同一条路，回的是找到时那一层的键路径（只有键名和下标；像 id 的键名换成 <键>），报告里写「在哪找到的」。"""
     if depth > 5:
         return ""
     if isinstance(obj, dict):
         if any(isinstance(obj.get(k), (str, int)) and obj[k] not in ("", 0) for k in ("search_id", "search_session_id")):
             return path or "(顶层)"
         for k, v in obj.items():
-            r = _session_path(v, f"{path}.{k}" if path else str(k), depth + 1)
+            name = _probe_key_name(k)   # 键名照骨架一样换占位：路径会打进公开的 Actions 日志（Codex on #53）
+            r = _session_path(v, f"{path}.{name}" if path else name, depth + 1)
             if r:
                 return r
     elif isinstance(obj, list):

@@ -100,6 +100,12 @@ def test_skeleton_and_path_helpers():
     assert E._session_path({"search_session_id": "s"}) == "(顶层)"
     assert E._session_path({"data": {"items": [{"a": 1}, {"search_id": "s"}]}}) == "data.items[1]"
     assert E._session_path({"search_id": ""}) == "" and E._find_session({"search_id": ""}) == {}
+    # 会话挂在拿 id 当键名的映射下面：路径里那一段也换占位，不把 id 带进报告（Codex on #53）
+    for idk in (HEX_ID_KEY, ID_KEY, MIXED_ID_KEY, "中文键"):
+        nested = {"data": {idk: {"search_id": "s"}}}
+        assert E._find_session(nested) == {"search_id": "s"}
+        assert E._session_path(nested) == "data.<键>"
+        assert E._session_path({idk: {"search_session_id": "s"}}) == "<键>"
     for k in ("search_id", "searchSessionId", "items", "note_card", "image_list_v2", "x"):
         assert E._probe_key_name(k) == k
     for k in (HEX_ID_KEY, ID_KEY, MIXED_ID_KEY, "deadbeef", "user_123", "中文", "a-b", "x" * 42, 7):
