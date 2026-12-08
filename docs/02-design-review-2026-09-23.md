@@ -180,7 +180,7 @@ SQL 链路其余部分是通的：v1_17 连跑两遍结果一样，自动约束�
 
 | # | 事 | 说明 |
 |---|---|---|
-| 1 | **D-071 读反了** | docs/31 §5.1 与 docs/00 #4 说「写手抽完就散场，commit_drafts 是每篇稿必经的唯一一步」。`DECISIONS.md:4205-4213`（D-071）原文：「第一版写的是『会话停在发牌之后就散了』——那是猜的，而且错了」；写手继续用写作台发牌，但写稿和交付走了别的路，成品发布后由 tv-sync 倒灌回来（sportsix 438 条 ingested 里 114 条是 9 月发的）；`deskcore/core.py:2428` 的 `_ingest_published_unlocked` 明写「没走 commit_drafts 的稿子补进库…不过闸」。09-18 的「交付即入库」是协议改动，之后有没有回到 commit_drafts 路径没有证据。把入库判定只挂在 commit_drafts 上，覆盖的是走写作台交付的那部分稿；sportsix / Hatherine 那种在外面写的项目，写前 / 写后判定都碰不到。另外「review_drafts 一次没被调用过」在 D-072（`:4250-4260`），不是 D-071 |
+| 1 | **D-071 读反了** | docs/31 §5.1 与 docs/00 #4 说「写手抽完就散场，commit_drafts 是每篇稿必经的唯一一步」。`DECISIONS.md:4205-4213`（D-071）原文：「第一版写的是『会话停在发牌之后就散了』——那是猜的，而且错了」；写手继续用写作台发牌，但写稿和交付走了别的路，成品发布后由 tv-sync 倒灌回来（SPX 438 条 ingested 里 114 条是 9 月发的）；`deskcore/core.py:2428` 的 `_ingest_published_unlocked` 明写「没走 commit_drafts 的稿子补进库…不过闸」。09-18 的「交付即入库」是协议改动，之后有没有回到 commit_drafts 路径没有证据。把入库判定只挂在 commit_drafts 上，覆盖的是走写作台交付的那部分稿；SPX / HATHERINE 那种在外面写的项目，写前 / 写后判定都碰不到。另外「review_drafts 一次没被调用过」在 D-072（`:4250-4260`），不是 D-071 |
 | 2 | TV 里没有 docs/30、docs/31 | README、docs/01、docs/31 引用 docs/30 共 19 处；docs/31 本身只在本仓。`jev-comment-unit/`、`iteration-log.md`、`raw_comment_v0.3.json`、`comment_bank.yaml`、`thread_bank.yaml`、`jev_unit_judge.py`（gold 与 v0.3 题库注释里的旧文件名）在本仓和三仓都不存在。docs/01 自称「能对着代码逐行核」，但实跑证据全在仓库外 |
 | 3 | 「505,000 字节棘轮（D-075）」 | 数值对；出处是 `scripts/check_system_map.py:322`，D-075 正文只记 heredoc 块数棘轮（`DECISIONS.md:4813-4818`），没有字节上限 |
 | 4 | 「D-081 的 12% 歧义」「on_demand 7 个项目约 2,419 篇」 | 12% 是按 `DECISIONS.md:5146` 的 prob 行数 123/124/113 推算，D-081 没写这个数；2,419 篇 / 7 个 on_demand 在 TV 仓核不到（D-081 只写 5 个项目 2,592 篇） |
