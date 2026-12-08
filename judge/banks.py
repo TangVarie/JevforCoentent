@@ -7,7 +7,7 @@
     题干前加「只看【标题】」之类的提示，答「是」的证据从标题（title / full）或正文里选；不写 scope 的题行为不变（只从正文选句）。
   · TV 格式（banks/vendor/feature_questions_v0_1.yaml，原样 vendor，记校验和）：questions[].type = bool / choice，
     ask / yes_if / no_if / yes_examples / no_examples / options[].value/means/example / scope / evidence。
-    代码特征（code:v1）和占位题不在这里处理，那是 TV 自己的事。
+    代码特征（code:v1、G-24 的 code:v2；vendor 进来的 TV 模块两套都带）和占位题不在这里处理，那是 TV 自己的事；本仓只用 TV 模块的切片（v1）和摘要。
 
 内部表示（Bank / Question）只关心：id、Jev 题型、题干、选项定义、看哪一段（scope）、要不要证据、歧义规则。
 纪律：题干与定义一改 → bank_version 升一号 → 重跑金标准。bank_sha256 落库时随行记录（同 D-041）。

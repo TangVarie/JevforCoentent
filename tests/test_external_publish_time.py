@@ -53,6 +53,34 @@ def test_out_of_range_stays_null():
     assert E.publish_time_from_note_id(same_day, "2026-10-30T12:30:00+00:00") == "2026-10-30T13:00:00+00:00"
 
 
+# TV scripts/check_backfill_external_publish_time_j17.sql 的同一组向量（那边是一次性回填 SQL 的 CI 夹具，这边是写入时现解）：
+# 两边各改各的规则时，至少一边会红。(note_id, fetched_at, 期望)；fetched_at 用 ISO +00:00。
+TV_J17_VECTORS = [
+    ("5f5e1000cij17valid", "2026-11-03T00:00:00+00:00", "2020-09-13T12:26:40+00:00"),    # 0x5f5e1000 = 1600000000
+    ("50e22700cij17floor", "2026-11-03T00:00:00+00:00", "2013-01-01T00:00:00+00:00"),    # 下界正好 2013-01-01 00:00:00 UTC：含
+    ("50e226ffcij17prefl", "2026-11-03T00:00:00+00:00", None),                           # 早一秒
+    ("4b000000cij17pre13", "2026-11-03T00:00:00+00:00", None),                           # 2009 年
+    ("5f5e1000cij17future", "2020-09-12T12:26:39+00:00", None),                          # 晚于抓取 + 1 天（差一秒）
+    ("5f5e1000cij17edge", "2020-09-12T12:26:40+00:00", "2020-09-13T12:26:40+00:00"),     # 正好抓取 + 1 天：含
+    ("zz5e1000cij17nonhex", "2026-11-03T00:00:00+00:00", None),                          # 前 8 位不是十六进制
+    ("5f5e1", "2026-11-03T00:00:00+00:00", None),                                        # 不足 8 位
+]
+
+
+@pytest.mark.parametrize("nid,fetched,want", TV_J17_VECTORS, ids=[v[0] for v in TV_J17_VECTORS])
+def test_tv_j17_shared_vectors(nid, fetched, want):
+    assert E.publish_time_from_note_id(nid, fetched) == want
+    assert E.external_note_rows([_note(note_id=nid)], "ext-t", fetched_at=fetched)[0]["publish_time"] == want
+
+
+def test_tv_j17_shared_vectors_filled_row_kept():
+    """TV 夹具里已经有值的那一行（5f5e1000cij17filled → '2021-01-01'）：平台给了就照存，不解、不改格式。"""
+    assert E._publish_time({"note_id": "5f5e1000cij17filled", "publish_time": "2021-01-01"}, "2026-11-03T00:00:00+00:00") == "2021-01-01"
+    rows = E.external_note_rows([_note(note_id="5f5e1000cij17filled", publish_time="2021-01-01")], "ext-t",
+                                fetched_at="2026-11-03T00:00:00+00:00")
+    assert rows[0]["publish_time"] == "2021-01-01"
+
+
 def test_rows_fill_publish_time_only_when_not_given():
     rows = E.external_note_rows([_note(), _note(publish_time="1730000000000"), _note(publish_time="  "), _note(note_id="m123456789a")],
                                 "ext-t", fetched_at=FETCHED)

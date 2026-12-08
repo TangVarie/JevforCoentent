@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS truth_vault.external_notes (
     collected      INT,
     comments       INT,
     shares         INT,
-    publish_time   TEXT,                      -- 平台给什么存什么，不推算
+    publish_time   TEXT,                      -- 平台给了就照存；没给的从 note_id 前 8 位十六进制解（J-17、D-138；早于 2013 或晚于抓取 + 1 天的留空）
     voice          TEXT,                      -- 分诊：普通用户 / 达人测评 / 商家或品牌 / 媒体或科普
     ad_like        BOOLEAN,
     has_product    BOOLEAN,

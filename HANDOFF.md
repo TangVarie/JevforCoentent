@@ -1,3 +1,11 @@
+# Jev · 批 4 ②：`/health` 按 key 角色数请求（S-21 ②，12-28 读）
+
+`GET /health`（不鉴权）多了一块 `auth_requests`：`{since, admin, writer, writer_denied, anonymous, rejected, unconfigured}`。它数的是这个进程起来以后，每个要鉴权的请求用的是哪种 key：管理 key 记 `admin`，`JUDGE_WRITER_API_KEYS` 里的任何一把记 `writer`（写手 key 打 `/judge`、`/compile_rules` 被 403 的另记一次 `writer_denied`），key 不对记 `rejected`，没配 `JUDGE_API_KEY` 时记 `unconfigured`，本地匿名模式记 `anonymous`。`/health` 自己不算。只有角色名和个数，没有 key、没有 key 的 hash，也不分第几把。数在内存里，**重新部署或重启就清零**，`since` 是这个进程开始数的 UTC 时刻。日志里第一次用到写手 key 记一行 `auth: writer-role key used (first since …)`，关停时记一行 `auth summary: {…}`（Railway 似乎只留当前部署的日志，只当备份）。
+
+12-28 怎么读：① 读 `/health` 的 `auth_requests`。② 看覆盖：`since` 要不晚于 12-14；批 4 合并以后到 12-28 之间，Jev 每次合并或重新部署之前都先读一次 `/health`，把 `since` 和各个数记进 TV 的 S-21 那一行，前后几段接起来没有空档才算覆盖。③ 先看 `admin` > 0（写作台每天用管理 key 转发 `/judge_draft`）；是 0 就说明计数或部署有问题，不下结论。④ 连续 14 天以上 `writer` + `writer_denied` 都是 0：告诉 owner，建议把 judge 服务 Railway 变量里的 `JUDGE_WRITER_API_KEYS` 删掉（owner 拍板的配置改动，删完 `/health` 的 `auth.writer_keys` 读 0）。只要有一个大于 0，就留着这些 key，把数记下来。中间有没接上的空档，就从那次部署重新数 14 天，2027-01-04 周检再读。
+
+---
+
 # Jev · 2026-12-08：处方药项目 LKN 放行（truth-vault D-155）
 
 owner 12-08 答 truth-vault D-155：12-01 新来的处方药项目，合同允许把未发布稿交给模型分析。照 OKMAN 10-08 的先例，`config/data_policy.yaml` 把 `LKN`（三省六部 / MCP 用）和 `LKN_phase1`（写作台走的 TV 项目号）同时加进 `rx_projects` 和 `rx_cleared`。放行后和 OKMAN 一样：未发布稿跑通用层 + 平台层，项目层看 `project_layer_cleared`（现在是 `"*"`）。药名不进任何仓库。
