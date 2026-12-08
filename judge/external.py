@@ -50,6 +50,16 @@ SEARCH_SAMPLES = 1         # 每次运行留几份「一条笔记都没认出来
 # （值一律换成类型和长度；不像字段名的键也换成占位），不记关键词、正文、账号；一趟留 SESSION_PROBES 份，进产物 session_probes。
 SESSION_PROBES = 1
 _PROBE_KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,40}")
+_PROBE_ID_LIKE = re.compile(r"[0-9A-Fa-f]{8,}")   # 像 id 的键（字母开头的十六进制 note_id / user_id 也算）一律换占位
+
+
+def _probe_key_name(k: Any) -> str:
+    """S-18 探针的键名：像字段名的留着；中文、带符号、太长、像 id（8 位以上十六进制，或带 3 个以上数字）的换成占位。"""
+    if not isinstance(k, str) or not _PROBE_KEY.fullmatch(k):
+        return "<键>"
+    if _PROBE_ID_LIKE.fullmatch(k) or sum(c.isdigit() for c in k) >= 3:
+        return "<键>"
+    return k
 # Jev 回了 200 却没答（missing）或答案不在选项里（out_of_vocab）：这篇「没判成」，不是「判了是否」。
 # 设计内的无效（no_title / text_too_short / evidence_not_found / span_truncated）是判完了的结论，照常入账本。
 JEV_INCOMPLETE = frozenset({INVALID_MISSING, INVALID_OUT_OF_VOCAB})
@@ -331,7 +341,7 @@ def _key_skeleton(obj: Any, depth: int = 0) -> Any:
     if isinstance(obj, dict):
         out: dict = {}
         for k, v in obj.items():
-            name = str(k) if isinstance(k, str) and _PROBE_KEY.fullmatch(k) else "<键>"
+            name = _probe_key_name(k)
             if name in out:
                 continue
             out[name] = _key_skeleton(v, depth + 1)

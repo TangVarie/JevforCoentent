@@ -22,6 +22,8 @@ from judge.jev_client import JevClient  # noqa: E402
 FQ = ROOT / "banks" / "vendor" / "feature_questions_v0_1.yaml"
 SECRET_TEXT = "只在正文里出现的一句话"
 ID_KEY = "5f3a9c0e7b2d4a1c9e8f7a6b"
+HEX_ID_KEY = "af3a9c0e7b2d4a1c9e8f7a6b"     # 字母开头的十六进制 id：能过字段名的正则，也要换占位（Codex on #53）
+MIXED_ID_KEY = "aBc12De34Fg56"              # 大小写混着的编号
 
 
 def _banks():
@@ -43,7 +45,7 @@ def _no_session_page(params):
     data.pop("search_id"); data.pop("search_session_id")
     raw.pop("echo")
     data["items"][0]["desc"] = SECRET_TEXT
-    data["user_map"] = {ID_KEY: {"nickname": "某个昵称"}, "中文键": 1}
+    data["user_map"] = {ID_KEY: {"nickname": "某个昵称"}, "中文键": 1, HEX_ID_KEY: 2, MIXED_ID_KEY: 3}
     data["searchRequestId"] = "abc123"
     return raw
 
@@ -74,7 +76,7 @@ def test_no_session_first_page_leaves_one_key_skeleton_and_a_count_line():
     assert sk["data"]["searchRequestId"] == "str(6)", "驼峰的会话字段名要看得见：下一步就是照它改 _find_session"
     assert set(sk["data"]["user_map"]) == {"<键>"}, "拿 id / 中文当键名的映射只留占位"
     dumped = json.dumps(rep.session_probes, ensure_ascii=False)
-    for leak in (SECRET_TEXT, ID_KEY, "某个昵称", "中文键", "abc123", cfg["categories"][0]["keywords"][0]):
+    for leak in (SECRET_TEXT, ID_KEY, HEX_ID_KEY, MIXED_ID_KEY, "某个昵称", "中文键", "abc123", cfg["categories"][0]["keywords"][0]):
         assert leak not in dumped
     report = E.render_report(rep, cfg)
     assert f"有笔记的首页 {rep.session_stats['first_pages']} 次，其中拿到 search_id / search_session_id 0 次" in report
@@ -98,6 +100,10 @@ def test_skeleton_and_path_helpers():
     assert E._session_path({"search_session_id": "s"}) == "(顶层)"
     assert E._session_path({"data": {"items": [{"a": 1}, {"search_id": "s"}]}}) == "data.items[1]"
     assert E._session_path({"search_id": ""}) == "" and E._find_session({"search_id": ""}) == {}
+    for k in ("search_id", "searchSessionId", "items", "note_card", "image_list_v2", "x"):
+        assert E._probe_key_name(k) == k
+    for k in (HEX_ID_KEY, ID_KEY, MIXED_ID_KEY, "deadbeef", "user_123", "中文", "a-b", "x" * 42, 7):
+        assert E._probe_key_name(k) == "<键>"
     sk = E._key_skeleton(raw)
     assert sk == {"code": "int", "data": {"data": {"items": {"list": 0}, "search_id": "str(1)"}},
                   "x": {"list": 1, "first": {"y": "NoneType", "z": "bool", "n": "int"}}}
