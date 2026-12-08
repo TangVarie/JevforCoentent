@@ -3,7 +3,7 @@
 """评论回填：给 truth_vault.comments 跑两套题库，出账本 SQL 和每篇的「评论构成」。
 
   · 运营侧 banks/comment_ops_v0.2.yaml → comment_intent / is_scripted（表里现有六值闭集；state 不带蓝词清单，见题库头注释）
-  · 读者侧 banks/comment_reader_v0.6.yaml（C4，D-112 门槛轮通过、owner 10-16 验收）→ 言语行为 / 点名品牌 / 接住帖子 / 细节
+  · 读者侧 banks/comment_reader_v0.7.yaml（C4 原题，D-112 门槛轮通过、owner 10-16 验收；D-192 切换部署后模型是 jev-1.14.0，owner 12-07 同意）→ 言语行为 / 点名品牌 / 接住帖子 / 细节
     四道门槛题 + 语域 / 读者用处 / 像不像安排的三道参考题；账本照常每题一行，参考题只提示是写手工具的口径，回填不区分
 
   python3 scripts/backfill_comments.py --from-db --limit 500 --sql comments.sql --summary summary.csv [--bank both|ops|reader]
@@ -57,8 +57,8 @@ from judge.comments import comment_state, fill_for  # noqa: E402
 from judge.spans import build_spans  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-READER = ROOT / "banks" / "comment_reader_v0.6.yaml"
-READER_NAME = "comment_reader_v0.6"
+READER = ROOT / "banks" / "comment_reader_v0.7.yaml"
+READER_NAME = "comment_reader_v0.7"
 OPS = ROOT / "banks" / "comment_ops_v0.2.yaml"
 
 

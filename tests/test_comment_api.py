@@ -121,8 +121,11 @@ def test_reader_bank_is_the_accepted_c4(wired):
     single(client)
     from judge.comment_api import READER_BANK
     bank = A.get_bank(READER_BANK)
-    assert bank.version == "cb-v0.6-candidate4"
-    assert bank.sha256 == "a0c04acf37cb05005ed2f3c01ae3b0410221a392da39b665b25879a678cd534d"
+    # 12-07 起（D-192 切换）：C4 原题、bank_version 不变，只是模型换成 jev-1.14.0，所以 digest 跟着变
+    assert READER_BANK == "comment_reader_v0.7" and bank.version == "cb-v0.6-candidate4"
+    assert bank.model == "jev-1.14.0" and bank.sha256 == "297646dbc8faf33495c6804d1fb41348f5ec349d40ec1b3497fcba9325d8f8f0"
+    old = A.get_bank("comment_reader_v0.6")    # D-112 验收的那份原样留着，合同和评测仍绑它
+    assert old.model == "jev-1.13.0" and old.sha256 == "a0c04acf37cb05005ed2f3c01ae3b0410221a392da39b665b25879a678cd534d"
 
 
 def test_single_ambiguity_routes_to_review(wired):
@@ -283,12 +286,13 @@ def test_internal_stdio_comment_paths_preserve_gate_ambiguity_review(wired, monk
 
 def test_generation_loop_preserves_gate_ambiguity_review(wired):
     from judge import comments as C
+    from judge.comment_api import READER_BANK
     client, jev = wired
     jev.overrides["speech_act"] = "旁观推荐"
     jev.ambiguous.add("names_brand")
     slot = C.Slot("reply", ["旁观推荐"], must_echo=False, min_detail="无", value_ok=["无"])
     data = C.produce_comments(jev, lambda prompt, n: ["素材中的推荐"], {"title": "标题", "body": POST["post_body"]},
-                              [slot], lambda post, slot: "按素材写", reader=A.get_bank("comment_reader_v0.6"),
+                              [slot], lambda post, slot: "按素材写", reader=A.get_bank(READER_BANK),
                               thread=A.get_bank("comment_thread_v0.4"), k=1, max_repairs=0, max_thread_rounds=0)
     assert data["needs_review"] is True and data["passed"] is False, data
 

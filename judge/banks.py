@@ -129,7 +129,7 @@ def _load_tv(raw: dict, path: Path, name: str) -> Bank:
             ev = _tv_choice_evidence(str(q.get("evidence") or ""))
             qs.append(Question(q["id"], "choice", look + q["ask"], crit, scope=sc, evidence=ev,
                                ask=q["ask"], version=int(q.get("version", 1)), aw_instruction=str(q.get("aw_instruction") or "")))
-    return Bank(name=name, version=raw.get("bank_version", "?"), model=raw.get("model") or "jev-1.13.0",
+    return Bank(name=name, version=raw.get("bank_version", "?"), model=raw.get("model") or "jev-1.14.0",
                 fmt="tv", questions=qs, ambiguity=raw.get("ambiguity") or dict(DEFAULT_AMBIGUITY), path=path,
                 sha256=bank_sha256(path, raw))
 
@@ -150,7 +150,7 @@ def _load_jev(raw: dict, path: Optional[Path], name: str, lang: str = LANG_DEFAU
             crit = {"true": c["true"].get(lang) or c["true"]["zh"], "false": c["false"].get(lang) or c["false"]["zh"]}
             qs.append(Question(q["id"], "noul", shown, crit, scope=scope, feeds=q.get("feeds", ""), evidence=str(q.get("evidence") or "never"),
                                on_ambiguous=q.get("on_ambiguous", ""), ask=text))
-    return Bank(name=name, version=raw.get("bank_version", "?"), model=raw.get("model") or "jev-1.13.0",
+    return Bank(name=name, version=raw.get("bank_version", "?"), model=raw.get("model") or "jev-1.14.0",
                 fmt="jev", questions=qs, ambiguity=raw.get("ambiguity") or dict(DEFAULT_AMBIGUITY), path=path,
                 sha256=bank_sha256(path, raw), fill_defaults={k: str(v) for k, v in (raw.get("fill_defaults") or {}).items()})
 
