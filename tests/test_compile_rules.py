@@ -67,6 +67,10 @@ def test_repo_policy_config_pins_owner_decision_2026_10_20(monkeypatch):
     cfg = P.load()
     assert cfg["project_layer_cleared"] == ["*"]                                   # 「全部放行，一次到位」；YAML 里必须带引号
     assert {"OKMAN", "OKMAN_phase1"} <= set(cfg["rx_cleared"]) and "*" not in cfg["rx_cleared"]
+    # 2026-12-08 owner 答 D-155（truth-vault）：处方药项目 LKN 照 OKMAN 放行，两个代号都在两张名单里
+    assert {"LKN", "LKN_phase1"} <= set(cfg["rx_projects"]) and {"LKN", "LKN_phase1"} <= set(cfg["rx_cleared"])
+    assert P.decide(["aw_version"], "LKN_phase1", "处方药").project_layer is True
+    assert P.decide(["ssll_sample"], "LKN").project_layer is True
     assert P.decide(["aw_version"], "XIWU_phase2").project_layer is True
     assert P.decide(["aw_version"], "OKMAN_phase1").project_layer is True
     with pytest.raises(P.PolicyBlocked):
