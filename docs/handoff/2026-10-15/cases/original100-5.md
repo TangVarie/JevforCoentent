@@ -4,9 +4,11 @@
 
 共20条。参考来源：522格A/B一致、178格AI仲裁且用户知情采用；旧参考未按C4回改。2026-10-15 owner在获知仓库公开后明确同意发布本批完整Excel和交接包，此页从同一材料生成，供直接在线阅读。评论、帖子和原说明按材料展示，不作为对其中经历、效果或医疗主张的验证。
 
+**2026-12-08 改写说明：** 按 owner「旧内容可以清理」，这批阅读页已改写，不再与当时材料逐字相同：品牌、产品、厂商、系列名和第三方场馆名换成了项目代号或泛称（同一个项目代号可能对应原文里的品牌、厂商、产品昵称或系列名；「NRT品牌」指原文点名的那个品牌，单独出现的 NRT 是原文自己用的通用缩写），公众人物、剧名和角色名换成了泛称，「材料对账编号」里的飞书记录号换成了 recEXAMPLE 开头的示例编号。下面「模型实际看到的帖子标题与正文窗口」也按同样规则改过。模型和复核人员当时看到的是原文，「点名品牌/机构」等题的分歧不能只看本页判断。
+
 表中“歧义”是当时评估器留下的历史标记。初次批次未保留完整概率向量，不能追认后补v2完整概率检查已经通过。此页不改标签或模型答案。
 
-原始文件：[完整结果Excel](../assets/comment-line-closeout-results.xlsx) · [完整交接ZIP](../assets/comment-line-handoff-20261015.zip)
+原始文件：完整结果Excel和交接ZIP已于2026-12-08按owner「旧内容可以清理」从当前目录删除，需要原件请找owner。
 
 ## 第081条
 
@@ -41,7 +43,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvnragJUPkWm\_c1<br>
+> OKMAN\_phase1\_recEXAMPLE0165\_c1<br>
 
 </details>
 
@@ -86,7 +88,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmpA0N0g6S3\_c5<br>
+> OKMAN\_phase1\_recEXAMPLE0166\_c5<br>
 
 </details>
 
@@ -128,7 +130,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmpA0N0tnyW\_c2<br>
+> OKMAN\_phase1\_recEXAMPLE0167\_c2<br>
 
 </details>
 
@@ -185,7 +187,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvnBzfdURlyu\_c1<br>
+> OKMAN\_phase1\_recEXAMPLE0168\_c1<br>
 
 </details>
 
@@ -238,7 +240,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvrTMpir9yJy\_h16527e67c7df\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0169\_h16527e67c7df\_1<br>
 
 </details>
 
@@ -283,7 +285,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvnBzfdUtbez\_hbf63fb6b1ff2\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0170\_hbf63fb6b1ff2\_1<br>
 
 </details>
 
@@ -332,7 +334,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvsE8E0MXYAW\_c1<br>
+> OKMAN\_phase1\_recEXAMPLE0171\_c1<br>
 
 </details>
 
@@ -375,7 +377,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmpA0N0QX3r\_h6b8af453da9b\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0172\_h6b8af453da9b\_1<br>
 
 </details>
 
@@ -444,7 +446,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvoyQzJg5eGh\_c1<br>
+> OKMAN\_phase1\_recEXAMPLE0173\_c1<br>
 
 </details>
 
@@ -500,7 +502,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvqtis0itx7t\_hce072d930a36\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0174\_hce072d930a36\_1<br>
 
 </details>
 
@@ -543,7 +545,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvngg4GKQ8VE\_h01f2be977ff8\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0175\_h01f2be977ff8\_1<br>
 
 </details>
 
@@ -588,7 +590,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvrd83rmbKg6\_h73f6fe351bff\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0176\_h73f6fe351bff\_1<br>
 
 </details>
 
@@ -652,7 +654,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvqtis0i88C7\_h8e254c878790\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0177\_h8e254c878790\_1<br>
 
 </details>
 
@@ -697,7 +699,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmpA0N0bzZv\_c2<br>
+> OKMAN\_phase1\_recEXAMPLE0178\_c2<br>
 
 </details>
 
@@ -740,7 +742,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvnragJUYyQi\_c3<br>
+> OKMAN\_phase1\_recEXAMPLE0179\_c3<br>
 
 </details>
 
@@ -794,7 +796,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmAYQrxvr4M\_c1<br>
+> OKMAN\_phase1\_recEXAMPLE0180\_c1<br>
 
 </details>
 
@@ -841,7 +843,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmSMc2oPDeP\_h5b348ebaf4d3\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0181\_h5b348ebaf4d3\_1<br>
 
 </details>
 
@@ -884,7 +886,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmSM5HS0X4m\_h8de63acfe860\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0182\_h8de63acfe860\_1<br>
 
 </details>
 
@@ -927,7 +929,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvnUQdR5SrnR\_h3cda059ff028\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0183\_h3cda059ff028\_1<br>
 
 </details>
 
@@ -990,7 +992,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmpA0N0caLS\_c1<br>
+> OKMAN\_phase1\_recEXAMPLE0184\_c1<br>
 
 </details>
 

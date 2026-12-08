@@ -4,9 +4,11 @@
 
 共20条。参考来源：522格A/B一致、178格AI仲裁且用户知情采用；旧参考未按C4回改。2026-10-15 owner在获知仓库公开后明确同意发布本批完整Excel和交接包，此页从同一材料生成，供直接在线阅读。评论、帖子和原说明按材料展示，不作为对其中经历、效果或医疗主张的验证。
 
+**2026-12-08 改写说明：** 按 owner「旧内容可以清理」，这批阅读页已改写，不再与当时材料逐字相同：品牌、产品、厂商、系列名和第三方场馆名换成了项目代号或泛称（同一个项目代号可能对应原文里的品牌、厂商、产品昵称或系列名；「NRT品牌」指原文点名的那个品牌，单独出现的 NRT 是原文自己用的通用缩写），公众人物、剧名和角色名换成了泛称，「材料对账编号」里的飞书记录号换成了 recEXAMPLE 开头的示例编号。下面「模型实际看到的帖子标题与正文窗口」也按同样规则改过。模型和复核人员当时看到的是原文，「点名品牌/机构」等题的分歧不能只看本页判断。
+
 表中“歧义”是当时评估器留下的历史标记。初次批次未保留完整概率向量，不能追认后补v2完整概率检查已经通过。此页不改标签或模型答案。
 
-原始文件：[完整结果Excel](../assets/comment-line-closeout-results.xlsx) · [完整交接ZIP](../assets/comment-line-handoff-20261015.zip)
+原始文件：完整结果Excel和交接ZIP已于2026-12-08按owner「旧内容可以清理」从当前目录删除，需要原件请找owner。
 
 ## 第021条
 
@@ -43,7 +45,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase3\_recv0mHowIzw4n\_c1<br>
+> NRT\_phase3\_recEXAMPLE0106\_c1<br>
 
 </details>
 
@@ -93,7 +95,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvtZBh58D2vg\_h89d43d9b4281\_1<br>
+> LNKT\_phase1\_recEXAMPLE0107\_h89d43d9b4281\_1<br>
 
 </details>
 
@@ -113,7 +115,7 @@
 
 **评论原文**
 
-> 试试NRT咀嚼胶，我没味时靠它撑着，再偶尔用淡盐水漱口提提味，我那阵这么熬，一周左右就有胃口了。<br>
+> 试试NRT品牌咀嚼胶，我没味时靠它撑着，再偶尔用淡盐水漱口提提味，我那阵这么熬，一周左右就有胃口了。<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -131,7 +133,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase2\_recuYX9AwvQd9n\_c1<br>
+> NRT\_phase2\_recEXAMPLE0108\_c1<br>
 
 </details>
 
@@ -171,7 +173,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvs9nsCYpTIj\_h04cf15b201e1\_1<br>
+> LNKT\_phase1\_recEXAMPLE0109\_h04cf15b201e1\_1<br>
 
 </details>
 
@@ -217,7 +219,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvtbAf3RixER\_h92ffa7decb8e\_1<br>
+> LNKT\_phase1\_recEXAMPLE0110\_h92ffa7decb8e\_1<br>
 
 </details>
 
@@ -264,7 +266,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvtZBh586A6Z\_hb36d955ed7ef\_1<br>
+> LNKT\_phase1\_recEXAMPLE0111\_hb36d955ed7ef\_1<br>
 
 </details>
 
@@ -284,7 +286,7 @@
 
 **评论原文**
 
-> 二手烟对老人咽喉刺激大，光说 “注意” 没用！用 NRT 疗法配合NRT，我老公戒了后，婆婆带娃再没犯过咽喉充血。<br>
+> 二手烟对老人咽喉刺激大，光说 “注意” 没用！用 NRT 疗法配合NRT品牌，我老公戒了后，婆婆带娃再没犯过咽喉充血。<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -312,7 +314,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase2\_recuYWgEJzFtJM\_c1<br>
+> NRT\_phase2\_recEXAMPLE0112\_c1<br>
 
 </details>
 
@@ -349,7 +351,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvu2b7DcYmGO\_ha6951ba83278\_1<br>
+> LNKT\_phase1\_recEXAMPLE0113\_ha6951ba83278\_1<br>
 
 </details>
 
@@ -394,7 +396,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvtbCb8j4YaE\_h2a02456d0d1d\_1<br>
+> LNKT\_phase1\_recEXAMPLE0114\_h2a02456d0d1d\_1<br>
 
 </details>
 
@@ -445,7 +447,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase3\_recv0mHowIwZuD\_c1<br>
+> NRT\_phase3\_recEXAMPLE0115\_c1<br>
 
 </details>
 
@@ -493,7 +495,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase2\_recuYXUhTumk7a\_c1<br>
+> NRT\_phase2\_recEXAMPLE0116\_c1<br>
 
 </details>
 
@@ -538,7 +540,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvtQXmFPz9jA\_h275c847b0e7a\_1<br>
+> LNKT\_phase1\_recEXAMPLE0117\_h275c847b0e7a\_1<br>
 
 </details>
 
@@ -583,7 +585,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvs3gny1ej7Y\_h96af22d074e3\_1<br>
+> LNKT\_phase1\_recEXAMPLE0118\_h96af22d074e3\_1<br>
 
 </details>
 
@@ -624,7 +626,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase2\_recuZkJtsfKws5\_c1<br>
+> NRT\_phase2\_recEXAMPLE0119\_c1<br>
 
 </details>
 
@@ -680,7 +682,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvtbC6ptqKQw\_h20b20d5dc798\_1<br>
+> LNKT\_phase1\_recEXAMPLE0120\_h20b20d5dc798\_1<br>
 
 </details>
 
@@ -722,7 +724,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvuS8UlpvEeM\_h2dcda166dc00\_1<br>
+> SPX\_phase1\_recEXAMPLE0121\_h2dcda166dc00\_1<br>
 
 </details>
 
@@ -785,7 +787,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> BJS\_phase1\_recvt7ODh1ebT1\_h65f03b595a7d\_1<br>
+> BJS\_phase1\_recEXAMPLE0122\_h65f03b595a7d\_1<br>
 
 </details>
 
@@ -840,7 +842,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> BJS\_phase1\_rec27XT4U6Q6id\_h86006b47a6c1\_1<br>
+> BJS\_phase1\_recEXAMPLE0123\_h86006b47a6c1\_1<br>
 
 </details>
 
@@ -885,7 +887,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvuS8Ulp0fqH\_ha8eb313d3e9f\_1<br>
+> SPX\_phase1\_recEXAMPLE0124\_ha8eb313d3e9f\_1<br>
 
 </details>
 
@@ -934,7 +936,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> BJS\_phase1\_rec27XT4U6Qcfq\_h1a1a9e4400bb\_1<br>
+> BJS\_phase1\_recEXAMPLE0125\_h1a1a9e4400bb\_1<br>
 
 </details>
 

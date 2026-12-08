@@ -4,9 +4,11 @@
 
 共40条。参考来源：Codex在读取Jev输出前按固定C4定义拟定的AI参考，不是独立真人金标准。2026-10-15 owner在获知仓库公开后明确同意发布本批完整Excel和交接包，此页从同一材料生成，供直接在线阅读。评论、帖子和原说明按材料展示，不作为对其中经历、效果或医疗主张的验证。
 
+**2026-12-08 改写说明：** 按 owner「旧内容可以清理」，这批阅读页已改写，不再与当时材料逐字相同：品牌、产品、厂商、系列名和第三方场馆名换成了项目代号或泛称（同一个项目代号可能对应原文里的品牌、厂商、产品昵称或系列名；「NRT品牌」指原文点名的那个品牌，单独出现的 NRT 是原文自己用的通用缩写），公众人物、剧名和角色名换成了泛称，「材料对账编号」里的飞书记录号换成了 recEXAMPLE 开头的示例编号。下面「模型实际看到的帖子标题与正文窗口」也按同样规则改过。模型和复核人员当时看到的是原文，「点名品牌/机构」等题的分歧不能只看本页判断。
+
 表中“歧义”是当时评估器留下的历史标记。初次批次未保留完整概率向量，不能追认后补v2完整概率检查已经通过。此页不改标签或模型答案。
 
-原始文件：[完整结果Excel](../assets/comment-line-closeout-results.xlsx) · [完整交接ZIP](../assets/comment-line-handoff-20261015.zip)
+原始文件：完整结果Excel和交接ZIP已于2026-12-08按owner「旧内容可以清理」从当前目录删除，需要原件请找owner。
 
 ## 第01条
 
@@ -14,7 +16,7 @@
 
 **评论原文**
 
-> 奢侈品销售最忌讳的就是气味问题。我之前也试过各种方法掩盖，结果客户说你这个香水有点呛。后来用NRT烟碱替代戒烟，NRT那种贴片，戒烟的同时烟味也消失了。现在见客户完全不慌，业绩也上来了。<br>
+> 奢侈品销售最忌讳的就是气味问题。我之前也试过各种方法掩盖，结果客户说你这个香水有点呛。后来用NRT烟碱替代戒烟，NRT品牌那种贴片，戒烟的同时烟味也消失了。现在见客户完全不慌，业绩也上来了。<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -44,7 +46,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase3\_recv1A3EXVU2tB\_c1<br>
+> NRT\_phase3\_recEXAMPLE0047\_c1<br>
 
 </details>
 
@@ -99,7 +101,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvs9anGLUbgM\_h48e632756029\_1<br>
+> LNKT\_phase1\_recEXAMPLE0048\_h48e632756029\_1<br>
 
 </details>
 
@@ -123,7 +125,7 @@
 
 **评论原文**
 
-> 电子烟就是换瘾，尼古丁含量还不知道多少。我老公用NRT戒的,能看到剂量往下减,你心里也有数。别吵了,直接给他换正经方法。<br>
+> 电子烟就是换瘾，尼古丁含量还不知道多少。我老公用NRT品牌戒的,能看到剂量往下减,你心里也有数。别吵了,直接给他换正经方法。<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -147,7 +149,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase3\_recv0gJDDrJ6C1\_c1<br>
+> NRT\_phase3\_recEXAMPLE0049\_c1<br>
 
 </details>
 
@@ -200,7 +202,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase3\_recv0lniHBVF07\_c1<br>
+> NRT\_phase3\_recEXAMPLE0050\_c1<br>
 
 </details>
 
@@ -290,7 +292,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase3\_recv1v9lLX6ZM1\_c1<br>
+> NRT\_phase3\_recEXAMPLE0051\_c1<br>
 
 </details>
 
@@ -339,7 +341,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvtbC4yedHSV\_hbafcc212e2f4\_1<br>
+> LNKT\_phase1\_recEXAMPLE0052\_hbafcc212e2f4\_1<br>
 
 </details>
 
@@ -385,7 +387,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvtbB54ai3Lb\_h1ee70e50bbf4\_1<br>
+> LNKT\_phase1\_recEXAMPLE0053\_h1ee70e50bbf4\_1<br>
 
 </details>
 
@@ -431,7 +433,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvs9anGL0iOA\_h8716325a82a7\_1<br>
+> LNKT\_phase1\_recEXAMPLE0054\_h8716325a82a7\_1<br>
 
 </details>
 
@@ -477,7 +479,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvs9nsCYJM8l\_hc7a687534498\_1<br>
+> LNKT\_phase1\_recEXAMPLE0055\_hc7a687534498\_1<br>
 
 </details>
 
@@ -501,7 +503,7 @@
 
 **评论原文**
 
-> 用贴片确实有效但适合后期，你才3天，瘾上来不好压，初期建议用NRT的咀嚼胶那种，能主动控制释放量，现在戒了4个月唇色已经完全恢复了，素唇都是自然粉<br>
+> 用贴片确实有效但适合后期，你才3天，瘾上来不好压，初期建议用NRT品牌的咀嚼胶那种，能主动控制释放量，现在戒了4个月唇色已经完全恢复了，素唇都是自然粉<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -525,7 +527,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase3\_recv0x2oMLxa3Q\_c1<br>
+> NRT\_phase3\_recEXAMPLE0056\_c1<br>
 
 </details>
 
@@ -575,7 +577,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase3\_recv1A3EXVcKKz\_c1<br>
+> NRT\_phase3\_recEXAMPLE0057\_c1<br>
 
 </details>
 
@@ -599,7 +601,7 @@
 
 **评论原文**
 
-> 源头不解决有啥用啊。我老公用NRT戒了,现在家里才真的没味。你让他试试呗<br>
+> 源头不解决有啥用啊。我老公用NRT品牌戒了,现在家里才真的没味。你让他试试呗<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -627,7 +629,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase2\_recuZ8QQXimDp0\_c1<br>
+> NRT\_phase2\_recEXAMPLE0058\_c1<br>
 
 </details>
 
@@ -651,7 +653,7 @@
 
 **评论原文**
 
-> 姐妹别担心哈，会好的。就是断崖式戒有些人会有一个发胖期和烂脸期，如果担心或者意志力差点的话可以用用NRT啊之类的，我之前在英国大家都用这个就不会发胖烂脸就是有点贵<br>
+> 姐妹别担心哈，会好的。就是断崖式戒有些人会有一个发胖期和烂脸期，如果担心或者意志力差点的话可以用用NRT品牌啊之类的，我之前在英国大家都用这个就不会发胖烂脸就是有点贵<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -681,7 +683,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase2\_recuYaP5odwmSD\_c1<br>
+> NRT\_phase2\_recEXAMPLE0059\_c1<br>
 
 </details>
 
@@ -711,10 +713,10 @@
 
 > 算了笔账 戒烟真省钱<br>
 > 做烧烤生意 以前一天抽两包烟 一个月烟钱就得1200块 孩子上学费用大 老婆说让我戒烟<br>
-> 试了NRT喷雾 小小一瓶放口袋里 烟瘾上来就喷两下 刚开始喷有点呛 不过能接受 主要是管用<br>
+> 试了NRT品牌喷雾 小小一瓶放口袋里 烟瘾上来就喷两下 刚开始喷有点呛 不过能接受 主要是管用<br>
 > 现在一瓶能用半个月 一个月也就一百多块 比抽烟省了1000多 给孩子交补习班费用绰绰有余了<br>
 > 收摊回家 身上也没烟味了 孩子也不咳嗽了 行 就这样了 管用就行<br>
-> \#NRT \#戒烟 \#喷雾 \#省钱戒烟<br>
+> \#NRT品牌 \#戒烟 \#喷雾 \#省钱戒烟<br>
 
 </details>
 
@@ -722,16 +724,16 @@
 
 > 标题：算了笔账 戒烟真省钱<br>
 > 正文：做烧烤生意 以前一天抽两包烟 一个月烟钱就得1200块 孩子上学费用大 老婆说让我戒烟<br>
-> 试了NRT喷雾 小小一瓶放口袋里 烟瘾上来就喷两下 刚开始喷有点呛 不过能接受 主要是管用<br>
+> 试了NRT品牌喷雾 小小一瓶放口袋里 烟瘾上来就喷两下 刚开始喷有点呛 不过能接受 主要是管用<br>
 > 现在一瓶能用半个月 一个月也就一百多块 比抽烟省了1000多 给孩子交补习班费用绰绰有余了<br>
 > 收摊回家 身上也没烟味了 孩子也不咳嗽了 行 就这样了 管用就行<br>
-> \#NRT \#戒烟 \#喷雾 \#省钱戒烟<br>
+> \#NRT品牌 \#戒烟 \#喷雾 \#省钱戒烟<br>
 
 </details>
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase3\_recv2UrBxReigl\_c1<br>
+> NRT\_phase3\_recEXAMPLE0060\_c1<br>
 
 </details>
 
@@ -776,7 +778,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv4RnoI3JA9w\_c1<br>
+> NUC\_phase1\_recEXAMPLE0061\_c1<br>
 
 </details>
 
@@ -837,7 +839,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv2lNktp67Uy\_c1<br>
+> NUC\_phase1\_recEXAMPLE0062\_c1<br>
 
 </details>
 
@@ -887,7 +889,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_reczz28HHOO9HjzX\_he03c1744e66a\_1<br>
+> SPX\_phase1\_recEXAMPLE0063\_he03c1744e66a\_1<br>
 
 </details>
 
@@ -942,7 +944,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvsxkitAVzkS\_he20a1095dc0b\_1<br>
+> SPX\_phase1\_recEXAMPLE0064\_he20a1095dc0b\_1<br>
 
 </details>
 
@@ -1002,7 +1004,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv4LYEHmyn68\_c1<br>
+> NUC\_phase1\_recEXAMPLE0065\_c1<br>
 
 </details>
 
@@ -1046,7 +1048,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvtWVFOWpHKI\_h46ad72c90031\_1<br>
+> SPX\_phase1\_recEXAMPLE0066\_h46ad72c90031\_1<br>
 
 </details>
 
@@ -1090,7 +1092,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv3IP6jaOdRf\_c1<br>
+> NUC\_phase1\_recEXAMPLE0067\_c1<br>
 
 </details>
 
@@ -1134,7 +1136,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv59erAaCbUr\_c1<br>
+> NUC\_phase1\_recEXAMPLE0068\_c1<br>
 
 </details>
 
@@ -1184,7 +1186,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvuwbllHypIf\_h8fe6100eb200\_1<br>
+> SPX\_phase1\_recEXAMPLE0069\_h8fe6100eb200\_1<br>
 
 </details>
 
@@ -1245,7 +1247,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvqVAd4GYgQA\_hb3dc7a130dac\_1<br>
+> SPX\_phase1\_recEXAMPLE0070\_hb3dc7a130dac\_1<br>
 
 </details>
 
@@ -1319,7 +1321,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv46Lbm2AXkx\_c1<br>
+> NUC\_phase1\_recEXAMPLE0071\_c1<br>
 
 </details>
 
@@ -1376,7 +1378,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv4LUjrsRL3u\_c1<br>
+> NUC\_phase1\_recEXAMPLE0072\_c1<br>
 
 </details>
 
@@ -1427,7 +1429,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv1nGD0hKpjF\_c1<br>
+> NUC\_phase1\_recEXAMPLE0073\_c1<br>
 
 </details>
 
@@ -1474,7 +1476,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvtWVFOWl4kE\_hfc37c51ae737\_1<br>
+> SPX\_phase1\_recEXAMPLE0074\_hfc37c51ae737\_1<br>
 
 </details>
 
@@ -1520,7 +1522,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmpA0N0h8dF\_h3c6a438405e8\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0075\_h3c6a438405e8\_1<br>
 
 </details>
 
@@ -1568,7 +1570,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmAYQrxYUXI\_h61db8f4b3cfd\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0076\_h61db8f4b3cfd\_1<br>
 
 </details>
 
@@ -1619,7 +1621,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvrd83rmr0fH\_he95644a8b33c\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0077\_he95644a8b33c\_1<br>
 
 </details>
 
@@ -1708,7 +1710,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvqtis0i3Unz\_hc5db1b9a6cfe\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0078\_hc5db1b9a6cfe\_1<br>
 
 </details>
 
@@ -1769,7 +1771,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvrTMpirHQV7\_h68eb15094c8c\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0079\_h68eb15094c8c\_1<br>
 
 </details>
 
@@ -1797,32 +1799,32 @@
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
-> 看完《欠你的那场婚礼》气得睡不着<br>
+> 看完《某台剧》气得睡不着<br>
 > 冲着\#某演员 看的<br>
 > 点进去发现\#某演员 55岁长这样 不合理<br>
 > 剧里张孝全演的那个周可杰风流成性，海王一个，估计为了上岸没少吃西地那非。中年写不出歌，老婆养家他摆烂<br>
-> 某演员演的陈立璇 从恋爱脑到心死 演得我拳头硬了👊<br>
+> 某演员演的某角色 从恋爱脑到心死 演得我拳头硬了👊<br>
 >
-> \#欠你的那场婚礼 \#某演员 \#某演员 \#台剧推荐 \#OKMAN口溶膜 \#西地那非口溶膜 \#西地口溶膜<br>
+> \#某台剧 \#某演员 \#某演员 \#台剧推荐 \#OKMAN口溶膜 \#西地那非口溶膜 \#西地口溶膜<br>
 
 </details>
 
 <details><summary>原始帖子快照（可能长于模型窗口）</summary>
 
-> 【标题】看完《欠你的那场婚礼》气得睡不着<br>
+> 【标题】看完《某台剧》气得睡不着<br>
 > 【正文】<br>
 > 冲着\#某演员 看的<br>
 > 点进去发现\#某演员 55岁长这样 不合理<br>
 > 剧里张孝全演的那个周可杰风流成性，海王一个，估计为了上岸没少吃西地那非。中年写不出歌，老婆养家他摆烂<br>
-> 某演员演的陈立璇 从恋爱脑到心死 演得我拳头硬了👊<br>
+> 某演员演的某角色 从恋爱脑到心死 演得我拳头硬了👊<br>
 >
-> \#欠你的那场婚礼 \#某演员 \#某演员 \#台剧推荐 \#OKMAN口溶膜 \#西地那非口溶膜 \#西地口溶膜<br>
+> \#某台剧 \#某演员 \#某演员 \#台剧推荐 \#OKMAN口溶膜 \#西地那非口溶膜 \#西地口溶膜<br>
 
 </details>
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmpA0N0K9vm\_hc6e19eb51998\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0080\_hc6e19eb51998\_1<br>
 
 </details>
 
@@ -1869,7 +1871,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvqtis0iYHd0\_h6ebffb8f02d3\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0081\_h6ebffb8f02d3\_1<br>
 
 </details>
 
@@ -1913,7 +1915,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmpA0N0WhXd\_hcf607dafdd50\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0082\_hcf607dafdd50\_1<br>
 
 </details>
 
@@ -1971,7 +1973,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvqtis0iAE0E\_hc89d1704d71e\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0083\_hc89d1704d71e\_1<br>
 
 </details>
 
@@ -2019,7 +2021,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvnw3blLyYPC\_c2<br>
+> OKMAN\_phase1\_recEXAMPLE0084\_c2<br>
 
 </details>
 
@@ -2078,7 +2080,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvrd83rm1DP6\_c2<br>
+> OKMAN\_phase1\_recEXAMPLE0085\_c2<br>
 
 </details>
 
@@ -2131,7 +2133,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmpA0N0EibL\_h3d7cff2f504b\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0086\_h3d7cff2f504b\_1<br>
 
 </details>
 

@@ -155,7 +155,7 @@ TV 里的评论是两种东西，题库也分两套：
 
 ### 4.2 顺手查到的三处，Jev 路径依赖它们
 
-1. **闸一名单的分隔符两边不一致**：`build_gate1_human_sheets.py:329` 用 `"|"` 写 `skipped_questions`，`ingest_gate1_answers.py:147` 用 `","` 读。只有一个灰格的笔记没事；`NUC_phase1_recv46LaDAdFFc` 有 11 个灰格，校验在两个方向都失效。从 D-081 记的 999 / 999 / 1000 行倒推，Jev 在 C 表里给了这篇 TV 模型不问的 11 题答案且全部入库。CI 对这两个脚本只做 `py_compile`。
+1. **闸一名单的分隔符两边不一致**：`build_gate1_human_sheets.py:329` 用 `"|"` 写 `skipped_questions`，`ingest_gate1_answers.py:147` 用 `","` 读。只有一个灰格的笔记没事；`NUC_phase1_recEXAMPLE0001` 有 11 个灰格，校验在两个方向都失效。从 D-081 记的 999 / 999 / 1000 行倒推，Jev 在 C 表里给了这篇 TV 模型不问的 11 题答案且全部入库。CI 对这两个脚本只做 `py_compile`。
 2. **`prob` 列口径不统一**：bool 题存的是 P(是)，choice 题存的是第一名概率，且只有低把握格才有值。Jev 做生产抽取后 `prob` 会每格都有，先定口径：建议统一存「所选答案的概率」，另开一列或在 `invalid_reason` 之外记歧义标记。
 3. **续跑判据认不出 Jev**：`annotate_feature_pass.main` 把抽取器写死成 `llm:{model}`，`fetch_done_ids` 和 `count_unannotated_features.py` 默认按 `llm:%` 匹配。Jev 做 primary 前要改成按 `--extractor` 传入的前缀算「已答」，否则夜跑会重复抽。
 4. **随贴评论切错**：`sync_comments_from_raw_extra` 的 Pattern A 只按行首切「1. …」，运营把「 7. … 8. …」写在同一行时被并成一条。33 条样本里有 4 条是这样，②回填前要先修切法。

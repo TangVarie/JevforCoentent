@@ -4,9 +4,11 @@
 
 共20条。参考来源：522格A/B一致、178格AI仲裁且用户知情采用；旧参考未按C4回改。2026-10-15 owner在获知仓库公开后明确同意发布本批完整Excel和交接包，此页从同一材料生成，供直接在线阅读。评论、帖子和原说明按材料展示，不作为对其中经历、效果或医疗主张的验证。
 
+**2026-12-08 改写说明：** 按 owner「旧内容可以清理」，这批阅读页已改写，不再与当时材料逐字相同：品牌、产品、厂商、系列名和第三方场馆名换成了项目代号或泛称（同一个项目代号可能对应原文里的品牌、厂商、产品昵称或系列名；「NRT品牌」指原文点名的那个品牌，单独出现的 NRT 是原文自己用的通用缩写），公众人物、剧名和角色名换成了泛称，「材料对账编号」里的飞书记录号换成了 recEXAMPLE 开头的示例编号。下面「模型实际看到的帖子标题与正文窗口」也按同样规则改过。模型和复核人员当时看到的是原文，「点名品牌/机构」等题的分歧不能只看本页判断。
+
 表中“歧义”是当时评估器留下的历史标记。初次批次未保留完整概率向量，不能追认后补v2完整概率检查已经通过。此页不改标签或模型答案。
 
-原始文件：[完整结果Excel](../assets/comment-line-closeout-results.xlsx) · [完整交接ZIP](../assets/comment-line-handoff-20261015.zip)
+原始文件：完整结果Excel和交接ZIP已于2026-12-08按owner「旧内容可以清理」从当前目录删除，需要原件请找owner。
 
 ## 第061条
 
@@ -34,7 +36,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv3JWU200hN3\_c1<br>
+> NUC\_phase1\_recEXAMPLE0146\_c1<br>
 
 </details>
 
@@ -83,7 +85,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv1nGD0hAyW2\_c1<br>
+> NUC\_phase1\_recEXAMPLE0147\_c1<br>
 
 </details>
 
@@ -120,7 +122,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> BJS\_phase1\_reczz28MLw6rdzH7\_h19ad27eea7fc\_1<br>
+> BJS\_phase1\_recEXAMPLE0148\_h19ad27eea7fc\_1<br>
 
 </details>
 
@@ -160,7 +162,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv3K4xf00uMi\_c1<br>
+> NUC\_phase1\_recEXAMPLE0149\_c1<br>
 
 </details>
 
@@ -200,7 +202,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv3IMX1opFWE\_c1<br>
+> NUC\_phase1\_recEXAMPLE0150\_c1<br>
 
 </details>
 
@@ -240,7 +242,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv3IP6ja3MDU\_c1<br>
+> NUC\_phase1\_recEXAMPLE0151\_c1<br>
 
 </details>
 
@@ -283,7 +285,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv1HwRKk5xQT\_c1<br>
+> NUC\_phase1\_recEXAMPLE0152\_c1<br>
 
 </details>
 
@@ -327,7 +329,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv3rSop5aXRI\_c1<br>
+> NUC\_phase1\_recEXAMPLE0153\_c1<br>
 
 </details>
 
@@ -352,7 +354,7 @@
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
 > SPX两款能量胶：到底买哪个？一表讲清<br>
-> 用了SPX 快半年，普通版 Energy Gel 和 Pro 版 Booster Gel 都大量用过了。经常有人问"怎么选"，整理一下：场景推荐<br>
+> 用了SPX 快半年，普通版 Energy Gel 和 Pro 版 能量胶 都大量用过了。经常有人问"怎么选"，整理一下：场景推荐<br>
 > 每天5-10公里跑：普通版<br>
 > 健身房训练：普通版<br>
 > 羽毛球/网球/篮球：普通版<br>
@@ -377,7 +379,7 @@
 
 > 【标题】SPX两款能量胶：到底买哪个？一表讲清<br>
 > 【正文】 <br>
-> 用了SPX 快半年，普通版 Energy Gel 和 Pro 版 Booster Gel 都大量用过了。经常有人问"怎么选"，整理一下：场景推荐<br>
+> 用了SPX 快半年，普通版 Energy Gel 和 Pro 版 能量胶 都大量用过了。经常有人问"怎么选"，整理一下：场景推荐<br>
 > 每天5-10公里跑：普通版<br>
 > 健身房训练：普通版<br>
 > 羽毛球/网球/篮球：普通版<br>
@@ -400,7 +402,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvqVAd4GvnCd\_ha562081449a6\_1<br>
+> SPX\_phase1\_recEXAMPLE0018\_ha562081449a6\_1<br>
 
 </details>
 
@@ -446,7 +448,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvuS8UlpiyqM\_hdef46c474c4c\_1<br>
+> SPX\_phase1\_recEXAMPLE0154\_hdef46c474c4c\_1<br>
 
 </details>
 
@@ -497,7 +499,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvrd83rmduXV\_hb1cc6021b37f\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0155\_hb1cc6021b37f\_1<br>
 
 </details>
 
@@ -546,7 +548,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvrd83rmjBbl\_hccf92ba6eb5a\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0156\_hccf92ba6eb5a\_1<br>
 
 </details>
 
@@ -607,7 +609,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvqtis0itTZh\_h1e9763e0b1ea\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0157\_h1e9763e0b1ea\_1<br>
 
 </details>
 
@@ -657,7 +659,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvrd83rmaF5Q\_hb8c428b10c95\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0158\_hb8c428b10c95\_1<br>
 
 </details>
 
@@ -702,7 +704,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvqtis0iawJ6\_hce140b4675fa\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0159\_hce140b4675fa\_1<br>
 
 </details>
 
@@ -748,7 +750,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmpA0N063F9\_c5<br>
+> OKMAN\_phase1\_recEXAMPLE0160\_c5<br>
 
 </details>
 
@@ -793,7 +795,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvrd83rmHpLo\_h1dfc3a27811b\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0161\_h1dfc3a27811b\_1<br>
 
 </details>
 
@@ -839,7 +841,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmpA0N00mYd\_h89e7327022e3\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0162\_h89e7327022e3\_1<br>
 
 </details>
 
@@ -888,7 +890,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvngg4GK2BQo\_h7597ce59c891\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0163\_h7597ce59c891\_1<br>
 
 </details>
 
@@ -943,7 +945,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvoyQzJgM6GG\_he8d453cc28de\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0164\_he8d453cc28de\_1<br>
 
 </details>
 

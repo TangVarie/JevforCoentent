@@ -4,9 +4,11 @@
 
 共40条。参考来源：一位复核人员的280格返回原判；AI覆盖0格，C4已用其开发。2026-10-15 owner在获知仓库公开后明确同意发布本批完整Excel和交接包，此页从同一材料生成，供直接在线阅读。评论、帖子和原说明按材料展示，不作为对其中经历、效果或医疗主张的验证。
 
+**2026-12-08 改写说明：** 按 owner「旧内容可以清理」，这批阅读页已改写，不再与当时材料逐字相同：品牌、产品、厂商、系列名和第三方场馆名换成了项目代号或泛称（同一个项目代号可能对应原文里的品牌、厂商、产品昵称或系列名；「NRT品牌」指原文点名的那个品牌，单独出现的 NRT 是原文自己用的通用缩写），公众人物、剧名和角色名换成了泛称，「材料对账编号」里的飞书记录号换成了 recEXAMPLE 开头的示例编号。下面「模型实际看到的帖子标题与正文窗口」也按同样规则改过。模型和复核人员当时看到的是原文，「点名品牌/机构」等题的分歧不能只看本页判断。
+
 表中“歧义”是当时评估器留下的历史标记。初次批次未保留完整概率向量，不能追认后补v2完整概率检查已经通过。此页不改标签或模型答案。
 
-原始文件：[完整结果Excel](../assets/comment-line-closeout-results.xlsx) · [完整交接ZIP](../assets/comment-line-handoff-20261015.zip)
+原始文件：完整结果Excel和交接ZIP已于2026-12-08按owner「旧内容可以清理」从当前目录删除，需要原件请找owner。
 
 ## 第01条
 
@@ -44,7 +46,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvtbAfiVB3Rd\_hb4b526d3f5a7\_1<br>
+> LNKT\_phase1\_recEXAMPLE0185\_hb4b526d3f5a7\_1<br>
 
 </details>
 
@@ -69,7 +71,7 @@
 
 **评论原文**
 
-> 我去年也是打球喘，后来用尼古丁替代\(NRT\)疗法\+NRT贴片戒的，现在能打全场了，但跑起来还是有点咳，医生说肺得慢慢养<br>
+> 我去年也是打球喘，后来用尼古丁替代\(NRT\)疗法\+NRT品牌贴片戒的，现在能打全场了，但跑起来还是有点咳，医生说肺得慢慢养<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -99,7 +101,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase3\_recv11JxEkyOLz\_c1<br>
+> NRT\_phase3\_recEXAMPLE0186\_c1<br>
 
 </details>
 
@@ -130,7 +132,7 @@
 > 发现了一种最懒的戒烟方法<br>
 > 疫情后开始居家办公，整天在家待着，抽烟越来越凶。一天能抽两包，家里全是烟味，老婆都受不了了，说再不戒烟就让我搬出去住。<br>
 > 试过咀嚼胶和喷雾，但我这人特别懒，总觉得要一直操心很麻烦。烟瘾上来还要嚼或者喷，工作忙的时候经常忘，然后就破功了。<br>
-> 上个月在网上看到NRT贴片，说是最省事的戒烟方法，一天一片就行。想着这个适合我这种懒人，就买了一盒试试。<br>
+> 上个月在网上看到NRT品牌贴片，说是最省事的戒烟方法，一天一片就行。想着这个适合我这种懒人，就买了一盒试试。<br>
 > 用起来是真的简单。跟创可贴一样，早上起床洗完澡贴一片，贴在上臂内侧，穿着衣服完全看不出来。刚贴上有点凉凉的，挺舒服的，但很快就忘了它的存在。<br>
 > 最大的好处是省事。以前用咀嚼胶，烟瘾上来要嚼，工作忙的时候忘了嚼就破功。现在早上贴一片，一整天都不用管了，该工作工作，该吃饭吃饭，完全不影响。<br>
 > 它不像咀嚼胶或者喷雾那样立竿见影，而是很平缓。一天下来，就是感觉不那么馋烟了。以前居家办公，写代码写累了就想抽一根，现在虽然还会想，但没那么强烈，能忍住。<br>
@@ -147,7 +149,7 @@
 > 正文：<br>
 > 疫情后开始居家办公，整天在家待着，抽烟越来越凶。一天能抽两包，家里全是烟味，老婆都受不了了，说再不戒烟就让我搬出去住。<br>
 > 试过咀嚼胶和喷雾，但我这人特别懒，总觉得要一直操心很麻烦。烟瘾上来还要嚼或者喷，工作忙的时候经常忘，然后就破功了。<br>
-> 上个月在网上看到NRT贴片，说是最省事的戒烟方法，一天一片就行。想着这个适合我这种懒人，就买了一盒试试。<br>
+> 上个月在网上看到NRT品牌贴片，说是最省事的戒烟方法，一天一片就行。想着这个适合我这种懒人，就买了一盒试试。<br>
 > 用起来是真的简单。跟创可贴一样，早上起床洗完澡贴一片，贴在上臂内侧，穿着衣服完全看不出来。刚贴上有点凉凉的，挺舒服的，但很快就忘了它的存在。<br>
 > 最大的好处是省事。以前用咀嚼胶，烟瘾上来要嚼，工作忙的时候忘了嚼就破功。现在早上贴一片，一整天都不用管了，该工作工作，该吃饭吃饭，完全不影响。<br>
 > 它不像咀嚼胶或者喷雾那样立竿见影，而是很平缓。一天下来，就是感觉不那么馋烟了。以前居家办公，写代码写累了就想抽一根，现在虽然还会想，但没那么强烈，能忍住。<br>
@@ -156,13 +158,13 @@
 > 用了快一个月，从一天两包减到五六根。虽然还没完全戒掉，但进步挺大的。最明显的是，家里烟味淡了很多，老婆满意了，不用搬出去住了。<br>
 > 说说缺点吧。见效确实慢，不像喷雾那样十几秒就能压住烟瘾。刚开始几天感觉不太明显，还是想抽，得配合咀嚼胶一起用。还有就是撕下来的时候皮肤有点红，我皮肤比较敏感，贴的位置要经常换一换。价格也不便宜，一盒30片，用一个月，小几百块。<br>
 > 但对我这种懒人\+居家办公的人来说，这个方法最合适。早上贴一片，一天都不用操心，专心工作就行。客观来讲，如果你也是懒人或者工作太忙没时间操心戒烟，可以试试贴片。可能因人而异吧，但至少比一直想着嚼胶或者喷雾省事多了。<br>
-> \#戒烟 \#NRT \#贴片 \#居家办公<br>
+> \#戒烟 \#NRT品牌 \#贴片 \#居家办公<br>
 
 </details>
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase2\_recuYs7CP2dNWa\_c1<br>
+> NRT\_phase2\_recEXAMPLE0187\_c1<br>
 
 </details>
 
@@ -182,7 +184,7 @@
 
 **评论原文**
 
-> 戒烟NRT，刷墙阿尔贝娜，用去吧<br>
+> 戒烟NRT品牌，刷墙阿尔贝娜，用去吧<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -220,7 +222,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase2\_recuXkwGJK42OW\_c1<br>
+> NRT\_phase2\_recEXAMPLE0188\_c1<br>
 
 </details>
 
@@ -244,7 +246,7 @@
 
 **评论原文**
 
-> 作为ADHD\+老烟民双倍debuff选手太懂了！后来在念心理的朋友建议下用了NRT疗法，前期疯狂嚼NRT咀嚼胶来度过最难熬的专注力空窗期。现在停了半年，发现戒烟后的多巴胺系统比抽烟时稳定多了<br>
+> 作为ADHD\+老烟民双倍debuff选手太懂了！后来在念心理的朋友建议下用了NRT疗法，前期疯狂嚼NRT品牌咀嚼胶来度过最难熬的专注力空窗期。现在停了半年，发现戒烟后的多巴胺系统比抽烟时稳定多了<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -298,7 +300,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase2\_recuYs7CP2vM3A\_c1<br>
+> NRT\_phase2\_recEXAMPLE0189\_c1<br>
 
 </details>
 
@@ -369,7 +371,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvs3gBublIZr\_h71ef2627bcb4\_1<br>
+> LNKT\_phase1\_recEXAMPLE0190\_h71ef2627bcb4\_1<br>
 
 </details>
 
@@ -393,7 +395,7 @@
 
 **评论原文**
 
-> 是医生应该能开酒石酸伐尼可兰吧？如果不好开或者觉得没到那个份上，让用NRT也行呀，光说有啥用<br>
+> 是医生应该能开酒石酸伐尼可兰吧？如果不好开或者觉得没到那个份上，让用NRT品牌也行呀，光说有啥用<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -437,7 +439,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase2\_recuYaP5oddKe0\_c1<br>
+> NRT\_phase2\_recEXAMPLE0191\_c1<br>
 
 </details>
 
@@ -457,7 +459,7 @@
 
 **评论原文**
 
-> 我老公之前也这样，戒烟糖、茶烟买了一堆，烟照抽人还胖了。后来去戒烟门诊，医生说糖只能骗嘴巴，尼古丁依赖根本解决不了。还是用了NRT贴片\+咀嚼胶，两个月真戒掉了。<br>
+> 我老公之前也这样，戒烟糖、茶烟买了一堆，烟照抽人还胖了。后来去戒烟门诊，医生说糖只能骗嘴巴，尼古丁依赖根本解决不了。还是用了NRT品牌贴片\+咀嚼胶，两个月真戒掉了。<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -489,7 +491,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase3\_recv0wDwqPcO3b\_c1<br>
+> NRT\_phase3\_recEXAMPLE0192\_c1<br>
 
 </details>
 
@@ -513,7 +515,7 @@
 
 **评论原文**
 
-> 他可能是真戒不掉。戒烟不纯靠意志力，讲科学的。我家那位也拖了两年，后来用了NRT喷雾，靠NRT疗法硬顶下来的。你也动起来，直接给他准备一个就行<br>
+> 他可能是真戒不掉。戒烟不纯靠意志力，讲科学的。我家那位也拖了两年，后来用了NRT品牌喷雾，靠NRT疗法硬顶下来的。你也动起来，直接给他准备一个就行<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -547,7 +549,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase2\_recuZkIQtVBfYP\_c1<br>
+> NRT\_phase2\_recEXAMPLE0193\_c1<br>
 
 </details>
 
@@ -606,7 +608,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase3\_recv24qRlDK09x\_c1<br>
+> NRT\_phase3\_recEXAMPLE0194\_c1<br>
 
 </details>
 
@@ -626,7 +628,7 @@
 
 **评论原文**
 
-> 正常的，尼古丁影响多巴胺分泌，你现在情绪不稳是因为大脑在重新适应。试试NRT咀嚼胶或喷雾，能缓解戒断反应。我当时也崩溃过，用了这个好多了。<br>
+> 正常的，尼古丁影响多巴胺分泌，你现在情绪不稳是因为大脑在重新适应。试试NRT品牌咀嚼胶或喷雾，能缓解戒断反应。我当时也崩溃过，用了这个好多了。<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -647,7 +649,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase2\_recuZkJtsfhvUm\_c1<br>
+> NRT\_phase2\_recEXAMPLE0195\_c1<br>
 
 </details>
 
@@ -663,7 +665,7 @@
 
 **复核人员原说明**
 
-> 像不像安排：NRT咀嚼胶或喷雾，这个词表达很书面，这么多英文字母，还能记得住；咀嚼胶或喷雾的或也很书面，变成或者更好<br>
+> 像不像安排：NRT品牌咀嚼胶或喷雾，这个词表达很书面，这么多英文字母，还能记得住；咀嚼胶或喷雾的或也很书面，变成或者更好<br>
 
 ## 第12条
 
@@ -696,7 +698,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvs3gP0NSTAw\_h815f63933e54\_1<br>
+> LNKT\_phase1\_recEXAMPLE0007\_h815f63933e54\_1<br>
 
 </details>
 
@@ -720,7 +722,7 @@
 
 **评论原文**
 
-> 医生都警告了别硬扛！用NRT疗法\+NRT，能减轻反应，我老公之前心肺差，就这么慢慢戒的，比硬熬管用。<br>
+> 医生都警告了别硬扛！用NRT疗法\+NRT品牌，能减轻反应，我老公之前心肺差，就这么慢慢戒的，比硬熬管用。<br>
 
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
@@ -764,7 +766,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NRT\_phase2\_recuYX9AwvV1NF\_c1<br>
+> NRT\_phase2\_recEXAMPLE0196\_c1<br>
 
 </details>
 
@@ -801,7 +803,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> LNKT\_phase1\_recvu3xvLW9nIs\_h33c8ab163c45\_1<br>
+> LNKT\_phase1\_recEXAMPLE0197\_h33c8ab163c45\_1<br>
 
 </details>
 
@@ -841,7 +843,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv3JWU20oRwe\_c1<br>
+> NUC\_phase1\_recEXAMPLE0198\_c1<br>
 
 </details>
 
@@ -890,7 +892,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv2kANMtvcAk\_c1<br>
+> NUC\_phase1\_recEXAMPLE0199\_c1<br>
 
 </details>
 
@@ -931,7 +933,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv4XiV4B99P1\_c1<br>
+> NUC\_phase1\_recEXAMPLE0200\_c1<br>
 
 </details>
 
@@ -972,7 +974,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> BJS\_phase1\_reczz28MMDpRh5Oq\_h0b8521a5503d\_1<br>
+> BJS\_phase1\_recEXAMPLE0201\_h0b8521a5503d\_1<br>
 
 </details>
 
@@ -1001,11 +1003,11 @@
 <details><summary>模型实际看到的帖子标题与正文窗口</summary>
 
 > 9月马上结束！踩点去迈步薅了这根人类饲料<br>
-> 差点错过迈步健身送胶的活动！ 赶在截止前约了HYROX团课。一节课下来，汗把衣服都湿透了，神经极度疲劳。 <br>
+> 差点错过某健身房送胶的活动！ 赶在截止前约了HYROX团课。一节课下来，汗把衣服都湿透了，神经极度疲劳。 <br>
 >
 > 领到SPX的那一刻，感觉受的罪都值了。水果味入口即化，很温和，几分钟后头就不晕了。 羊毛还有最后一天，赶紧冲！练个爽还能拿条人类饲料，稳赚哈哈哈<br>
 >
-> \#踩点打卡 \#薅羊毛 \#迈步健身 \#上海探店 \#SPX能量胶<br>
+> \#踩点打卡 \#薅羊毛 \#某健身房 \#上海探店 \#SPX能量胶<br>
 
 </details>
 
@@ -1013,17 +1015,17 @@
 
 > 【标题】9月马上结束！踩点去迈步薅了这根人类饲料<br>
 > 【正文】<br>
-> 差点错过迈步健身送胶的活动！ 赶在截止前约了HYROX团课。一节课下来，汗把衣服都湿透了，神经极度疲劳。 <br>
+> 差点错过某健身房送胶的活动！ 赶在截止前约了HYROX团课。一节课下来，汗把衣服都湿透了，神经极度疲劳。 <br>
 >
 > 领到SPX的那一刻，感觉受的罪都值了。水果味入口即化，很温和，几分钟后头就不晕了。 羊毛还有最后一天，赶紧冲！练个爽还能拿条人类饲料，稳赚哈哈哈<br>
 >
-> \#踩点打卡 \#薅羊毛 \#迈步健身 \#上海探店 \#SPX能量胶<br>
+> \#踩点打卡 \#薅羊毛 \#某健身房 \#上海探店 \#SPX能量胶<br>
 
 </details>
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_reczz28HDZ1GxTiX\_hbfc42ccb14f6\_1<br>
+> SPX\_phase1\_recEXAMPLE0202\_hbfc42ccb14f6\_1<br>
 
 </details>
 
@@ -1081,7 +1083,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv4LYDvcntVr\_c1<br>
+> NUC\_phase1\_recEXAMPLE0203\_c1<br>
 
 </details>
 
@@ -1127,7 +1129,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv1nDNccnMv7\_c1<br>
+> NUC\_phase1\_recEXAMPLE0204\_c1<br>
 
 </details>
 
@@ -1170,7 +1172,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv4RnqZtA3hP\_c1<br>
+> NUC\_phase1\_recEXAMPLE0205\_c1<br>
 
 </details>
 
@@ -1218,7 +1220,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv3y0QZnJ9cI\_c1<br>
+> NUC\_phase1\_recEXAMPLE0206\_c1<br>
 
 </details>
 
@@ -1266,7 +1268,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv3rSop5JzPY\_c1<br>
+> NUC\_phase1\_recEXAMPLE0207\_c1<br>
 
 </details>
 
@@ -1317,7 +1319,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv1nGD0hv8jz\_c1<br>
+> NUC\_phase1\_recEXAMPLE0208\_c1<br>
 
 </details>
 
@@ -1366,7 +1368,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv2kANMtikyM\_c1<br>
+> NUC\_phase1\_recEXAMPLE0209\_c1<br>
 
 </details>
 
@@ -1425,7 +1427,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> BJS\_phase1\_rec27XT4U6Q9CO\_h72032255f6a5\_1<br>
+> BJS\_phase1\_recEXAMPLE0210\_h72032255f6a5\_1<br>
 
 </details>
 
@@ -1475,7 +1477,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> BJS\_phase1\_reczz28MLw6rezLy\_hecf9ea54d990\_1<br>
+> BJS\_phase1\_recEXAMPLE0211\_hecf9ea54d990\_1<br>
 
 </details>
 
@@ -1528,7 +1530,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvoyQzJggsFV\_h70679adc3b11\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0212\_h70679adc3b11\_1<br>
 
 </details>
 
@@ -1574,7 +1576,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvrTMpirVUg0\_h3eeb3cf8d722\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0213\_h3eeb3cf8d722\_1<br>
 
 </details>
 
@@ -1625,7 +1627,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvqtis0i45Yl\_hdd6fed958293\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0214\_hdd6fed958293\_1<br>
 
 </details>
 
@@ -1680,7 +1682,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvoyQzJgv1OL\_he31444196e60\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0215\_he31444196e60\_1<br>
 
 </details>
 
@@ -1731,7 +1733,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvsE8E0MDhwL\_c1<br>
+> OKMAN\_phase1\_recEXAMPLE0216\_c1<br>
 
 </details>
 
@@ -1783,7 +1785,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvngg4GKvHF0\_c1<br>
+> OKMAN\_phase1\_recEXAMPLE0217\_c1<br>
 
 </details>
 
@@ -1834,7 +1836,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvqtis0i80Ci\_h83a423f05d22\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0218\_h83a423f05d22\_1<br>
 
 </details>
 
@@ -1899,7 +1901,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvngg4GKh9cv\_h307ae425baba\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0219\_h307ae425baba\_1<br>
 
 </details>
 
@@ -1954,7 +1956,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvrTMpirBoGW\_h763139ad70fb\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0220\_h763139ad70fb\_1<br>
 
 </details>
 
@@ -2002,7 +2004,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmpA0N0x5gu\_h0b2bad64ce22\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0221\_h0b2bad64ce22\_1<br>
 
 </details>
 
@@ -2046,7 +2048,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvmpA0N0I1d1\_hf509b499e226\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0222\_hf509b499e226\_1<br>
 
 </details>
 
@@ -2099,7 +2101,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> OKMAN\_phase1\_recvngg4GKkBDr\_h00a079b13bc5\_1<br>
+> OKMAN\_phase1\_recEXAMPLE0028\_h00a079b13bc5\_1<br>
 
 </details>
 

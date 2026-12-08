@@ -4,9 +4,11 @@
 
 共20条。参考来源：522格A/B一致、178格AI仲裁且用户知情采用；旧参考未按C4回改。2026-10-15 owner在获知仓库公开后明确同意发布本批完整Excel和交接包，此页从同一材料生成，供直接在线阅读。评论、帖子和原说明按材料展示，不作为对其中经历、效果或医疗主张的验证。
 
+**2026-12-08 改写说明：** 按 owner「旧内容可以清理」，这批阅读页已改写，不再与当时材料逐字相同：品牌、产品、厂商、系列名和第三方场馆名换成了项目代号或泛称（同一个项目代号可能对应原文里的品牌、厂商、产品昵称或系列名；「NRT品牌」指原文点名的那个品牌，单独出现的 NRT 是原文自己用的通用缩写），公众人物、剧名和角色名换成了泛称，「材料对账编号」里的飞书记录号换成了 recEXAMPLE 开头的示例编号。下面「模型实际看到的帖子标题与正文窗口」也按同样规则改过。模型和复核人员当时看到的是原文，「点名品牌/机构」等题的分歧不能只看本页判断。
+
 表中“歧义”是当时评估器留下的历史标记。初次批次未保留完整概率向量，不能追认后补v2完整概率检查已经通过。此页不改标签或模型答案。
 
-原始文件：[完整结果Excel](../assets/comment-line-closeout-results.xlsx) · [完整交接ZIP](../assets/comment-line-handoff-20261015.zip)
+原始文件：完整结果Excel和交接ZIP已于2026-12-08按owner「旧内容可以清理」从当前目录删除，需要原件请找owner。
 
 ## 第041条
 
@@ -40,7 +42,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_reczz28HHOO9I98g\_h6b91661db64b\_1<br>
+> SPX\_phase1\_recEXAMPLE0126\_h6b91661db64b\_1<br>
 
 </details>
 
@@ -80,7 +82,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv59erAaBJzr\_c1<br>
+> NUC\_phase1\_recEXAMPLE0127\_c1<br>
 
 </details>
 
@@ -131,7 +133,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvsxkitAtDjv\_h45c348364bbd\_1<br>
+> SPX\_phase1\_recEXAMPLE0128\_h45c348364bbd\_1<br>
 
 </details>
 
@@ -177,7 +179,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv1nDNccoWDu\_c1<br>
+> NUC\_phase1\_recEXAMPLE0129\_c1<br>
 
 </details>
 
@@ -224,7 +226,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv1nGD0hlsEg\_c1<br>
+> NUC\_phase1\_recEXAMPLE0130\_c1<br>
 
 </details>
 
@@ -270,7 +272,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv2xd6lzEUJ7\_c1<br>
+> NUC\_phase1\_recEXAMPLE0131\_c1<br>
 
 </details>
 
@@ -310,7 +312,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv3rSop5QIt1\_c1<br>
+> NUC\_phase1\_recEXAMPLE0132\_c1<br>
 
 </details>
 
@@ -364,7 +366,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv46L7vtZIlr\_c1<br>
+> NUC\_phase1\_recEXAMPLE0133\_c1<br>
 
 </details>
 
@@ -406,7 +408,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvuTdJkyBVGv\_h9a769441bd9f\_1<br>
+> SPX\_phase1\_recEXAMPLE0134\_h9a769441bd9f\_1<br>
 
 </details>
 
@@ -448,7 +450,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvuwbllH28E4\_h62d9d46410f2\_1<br>
+> SPX\_phase1\_recEXAMPLE0135\_h62d9d46410f2\_1<br>
 
 </details>
 
@@ -502,7 +504,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv47G0uFVvpc\_c1<br>
+> NUC\_phase1\_recEXAMPLE0136\_c1<br>
 
 </details>
 
@@ -557,7 +559,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvtWVFOWA8T7\_h7d9828b8a7bd\_1<br>
+> SPX\_phase1\_recEXAMPLE0137\_h7d9828b8a7bd\_1<br>
 
 </details>
 
@@ -603,7 +605,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv2xd6lz6dKp\_c1<br>
+> NUC\_phase1\_recEXAMPLE0138\_c1<br>
 
 </details>
 
@@ -646,7 +648,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvqYjVCv7Mep\_h703f698e87e3\_1<br>
+> SPX\_phase1\_recEXAMPLE0139\_h703f698e87e3\_1<br>
 
 </details>
 
@@ -687,7 +689,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv4XiV4BjkL3\_c1<br>
+> NUC\_phase1\_recEXAMPLE0140\_c1<br>
 
 </details>
 
@@ -733,7 +735,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> BJS\_phase1\_reczz28HeYtsm8Sj\_h960cf093ee10\_1<br>
+> BJS\_phase1\_recEXAMPLE0141\_h960cf093ee10\_1<br>
 
 </details>
 
@@ -779,7 +781,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv1nDNccy3z8\_c1<br>
+> NUC\_phase1\_recEXAMPLE0142\_c1<br>
 
 </details>
 
@@ -827,7 +829,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> NUC\_phase1\_recv1HmOGdmj7j\_c1<br>
+> NUC\_phase1\_recEXAMPLE0143\_c1<br>
 
 </details>
 
@@ -869,7 +871,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvuBOc0G0YKq\_heb6e48edf1bd\_1<br>
+> SPX\_phase1\_recEXAMPLE0144\_heb6e48edf1bd\_1<br>
 
 </details>
 
@@ -911,7 +913,7 @@
 
 <details><summary>材料对账编号</summary>
 
-> SPX\_phase1\_recvuTdJky6kq2\_h3d9fd0f67594\_1<br>
+> SPX\_phase1\_recEXAMPLE0145\_h3d9fd0f67594\_1<br>
 
 </details>
 
