@@ -51,11 +51,11 @@ CI_STEP_RUN = (
 )
 
 # ── PINS 开始：scripts/revendor_tv.py 改写这一块，不要手改 ──
-TV_COMMIT = "2ba9c5bd5cd20a4ef8e5979d0b74c13f94044b53"
+TV_COMMIT = "7a2abb724efcacdfb19405c23e0e9dac3e42f7bc"
 PINS = {
     "banks/vendor/feature_questions_v0_1.yaml": ("prompts/feature_questions_v0_1.yaml", "66f777da50d58a77a4892158e6b43e50f7892481daf7e56a48c92c17f64ed4a8"),
     "banks/vendor/tv_feature_bank.py": ("scripts/feature_bank.py", "8eec8f77b90bd21c78393f08f7d52e0b4ce9fe46af36e90dc6ee15471abd1e70"),
-    "migrations/notes_v1_18_external_notes.sql": ("schemas/notes_v1_18_external_notes.sql", "caed45df553a9b762bb7b04e6a67a4ece5bb4535b3cdaa32b06bc6e437ccdb6e"),
+    "migrations/notes_v1_18_external_notes.sql": ("schemas/notes_v1_18_external_notes.sql", "0ce0ad937d554b0bfdbc49ffa899c50eac9b848ee2bda762723404485948e745"),
 }
 # ── PINS 结束 ──
 
@@ -309,8 +309,6 @@ def test_v1_18_matches_tv():
     assert sum(1 for l in V1_18.read_text(encoding="utf-8").splitlines() if l.lstrip().startswith("publish_time")) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="TV 那边 notes_v1_18 的 publish_time 注释（J-17 遗留）还没合进 TV main。"
-                                       "合了之后用 scripts/revendor_tv.py 重新 vendor，这条会 XPASS（strict → 红）：那时删掉这个 xfail 标记")
 def test_v1_18_publish_time_comment_names_note_id():
     """publish_time 那一行的注释说清从 note_id 解（J-17、D-138），不再是光秃秃的「不推算」。"""
     line = next(l for l in V1_18.read_text(encoding="utf-8").splitlines() if l.lstrip().startswith("publish_time"))
