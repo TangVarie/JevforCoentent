@@ -119,7 +119,7 @@ SQL 链路其余部分是通的：v1_17 连跑两遍结果一样，自动约束�
 | 声明 | 证据 |
 |---|---|
 | ci.yml 离 505,000 字节棘轮只剩约 1.3 KB | `ci.yml` 503,708 字节；上限在 `scripts/check_system_map.py:322` `CI_BYTES_CAP = 505_000` |
-| 闸一名单分隔符不一致，NUC_phase1_recv46LaDAdFFc 的 11 个灰格答案入了库 | `build_gate1_human_sheets.py:329` `"|".join(r["skipped"])`；`ingest_gate1_answers.py:147` `.split(",")`；`data-analysis/gate1-human-sample-2026-09-28.csv:90` 那篇 11 个 id 用 `|` 连、标注员 C；`DECISIONS.md:5146` C 表 1000 行（A/B 各 999）——在现有代码下只有「11 格带答案入库」这一条路能得到 1000 行 |
+| 闸一名单分隔符不一致，NUC_phase1_recEXAMPLE0001 的 11 个灰格答案入了库 | `build_gate1_human_sheets.py:329` `"|".join(r["skipped"])`；`ingest_gate1_answers.py:147` `.split(",")`；`data-analysis/gate1-human-sample-2026-09-28.csv:90` 那篇 11 个 id 用 `|` 连、标注员 C；`DECISIONS.md:5146` C 表 1000 行（A/B 各 999）——在现有代码下只有「11 格带答案入库」这一条路能得到 1000 行 |
 | `prob` 口径不统一 | `ingest_gate1_answers.py:55` 只从「拿不准」列解析，bool 存 P(是)、choice 存第一名；`annotate_feature_pass.py:127` 生产抽取 `prob: None` |
 | 续跑判据按 `llm:%` | `annotate_feature_pass.py:301` `extractor = f"llm:{model}"`；`:97-98` 默认 `like("extractor", "llm:%")`；`count_unannotated_features.py:37` 同 |
 | Pattern A 同行「 7. … 8. …」并成一条，33 条里 4 条 | `sync_comments_from_raw_extra.py:134` 按 `splitlines()`、`:103` 只去行首编号；构造例实跑复现；`fixtures/comments_ops_sample_33.json` 4 条 `comment_text` 含「 7. … 8. …」 |
@@ -180,7 +180,7 @@ SQL 链路其余部分是通的：v1_17 连跑两遍结果一样，自动约束�
 
 | # | 事 | 说明 |
 |---|---|---|
-| 1 | **D-071 读反了** | docs/31 §5.1 与 docs/00 #4 说「写手抽完就散场，commit_drafts 是每篇稿必经的唯一一步」。`DECISIONS.md:4205-4213`（D-071）原文：「第一版写的是『会话停在发牌之后就散了』——那是猜的，而且错了」；写手继续用写作台发牌，但写稿和交付走了别的路，成品发布后由 tv-sync 倒灌回来（sportsix 438 条 ingested 里 114 条是 9 月发的）；`deskcore/core.py:2428` 的 `_ingest_published_unlocked` 明写「没走 commit_drafts 的稿子补进库…不过闸」。09-18 的「交付即入库」是协议改动，之后有没有回到 commit_drafts 路径没有证据。把入库判定只挂在 commit_drafts 上，覆盖的是走写作台交付的那部分稿；sportsix / Hatherine 那种在外面写的项目，写前 / 写后判定都碰不到。另外「review_drafts 一次没被调用过」在 D-072（`:4250-4260`），不是 D-071 |
+| 1 | **D-071 读反了** | docs/31 §5.1 与 docs/00 #4 说「写手抽完就散场，commit_drafts 是每篇稿必经的唯一一步」。`DECISIONS.md:4205-4213`（D-071）原文：「第一版写的是『会话停在发牌之后就散了』——那是猜的，而且错了」；写手继续用写作台发牌，但写稿和交付走了别的路，成品发布后由 tv-sync 倒灌回来（SPX 438 条 ingested 里 114 条是 9 月发的）；`deskcore/core.py:2428` 的 `_ingest_published_unlocked` 明写「没走 commit_drafts 的稿子补进库…不过闸」。09-18 的「交付即入库」是协议改动，之后有没有回到 commit_drafts 路径没有证据。把入库判定只挂在 commit_drafts 上，覆盖的是走写作台交付的那部分稿；SPX / HATHERINE 那种在外面写的项目，写前 / 写后判定都碰不到。另外「review_drafts 一次没被调用过」在 D-072（`:4250-4260`），不是 D-071 |
 | 2 | TV 里没有 docs/30、docs/31 | README、docs/01、docs/31 引用 docs/30 共 19 处；docs/31 本身只在本仓。`jev-comment-unit/`、`iteration-log.md`、`raw_comment_v0.3.json`、`comment_bank.yaml`、`thread_bank.yaml`、`jev_unit_judge.py`（gold 与 v0.3 题库注释里的旧文件名）在本仓和三仓都不存在。docs/01 自称「能对着代码逐行核」，但实跑证据全在仓库外 |
 | 3 | 「505,000 字节棘轮（D-075）」 | 数值对；出处是 `scripts/check_system_map.py:322`，D-075 正文只记 heredoc 块数棘轮（`DECISIONS.md:4813-4818`），没有字节上限 |
 | 4 | 「D-081 的 12% 歧义」「on_demand 7 个项目约 2,419 篇」 | 12% 是按 `DECISIONS.md:5146` 的 prob 行数 123/124/113 推算，D-081 没写这个数；2,419 篇 / 7 个 on_demand 在 TV 仓核不到（D-081 只写 5 个项目 2,592 篇） |
@@ -204,7 +204,7 @@ SQL 链路其余部分是通的：v1_17 连跑两遍结果一样，自动约束�
 - **迁移落地**：v1_17 / v1_18 放进 `schemas/` 就触发 `ci.yml:308-334` 对 `scripts/README.md` Step 0 的两向对账，README 不加行即红；sql job 的「连跑两遍」是逐文件手写的（`ci.yml:7216-7217` 那种），不加就没有幂等测试。顺序写成「在 `notes_v1_13` 之后（当前链的最后）」。
 - **续跑判据**：`annotate_feature_pass.py:301, 313-314, 97-98` 三处，但 `ci.yml:1296-1298` 直接断言默认路径「必须是 `llm:%` 前缀且不带 extractor」，改判据必改守卫；守卫在内联 heredoc 里，只剩 1.3 KB 余量，按 D-075 的规矩把逻辑挪进 `scripts/`。另外 `worker/app.py:286` 的 `_MODEL_RE` 放行冒号，若图省事从 `model` 参数传 `jev:1.13.0`，`:301` 会拼成 `llm:jev:1.13.0`，与本仓 `core.py:151` 生成的 `jev:1.13.0` 永远对不上。
 - **worker `/annotate-features`**：是 subprocess 包装（`worker/app.py:334`），judge 不产 `code:v1` 的 8 个代码特征 + 3 道占位题，也不写 `note_features` 原值（`write_raw_counts`），所以 `/judge` 只能替换 `annotate_note:201-248` 里模型题那一半，`code_rows` / `raw_counts` 仍要 TV 侧跑；整段换掉 `v_feature_contrast` 里 `body_len_bucket` 等代码题会断。`ci.yml:1225-1248` 钉着「8 次调用 / 31 行 / 6 组 systemic」，改编排即红。
-- **闸一分隔符**：`ingest_gate1_answers.py:147` 改 `split("|")`；已入库的 `NUC_phase1_recv46LaDAdFFc × jev:1.13.0-C` 那 11 行按 `invalid_reason` 标掉；CI 加一条多灰格往返测试。
+- **闸一分隔符**：`ingest_gate1_answers.py:147` 改 `split("|")`；已入库的 `NUC_phase1_recEXAMPLE0001 × jev:1.13.0-C` 那 11 行按 `invalid_reason` 标掉；CI 加一条多灰格往返测试。
 - **Pattern A**：`sync_comments_from_raw_extra.py:134` 前按 `(?<=\S)\s+(?=\d{1,2}[.、]\s*\S)` 二次切行。注意修了切法再同步，旧的并行行按内容配不上，会被记成 vanished 但保留（`:319-326`），新切出的行以新 id 插入——回填会给新旧两批都判分，评论构成按篇统计会重复；同步后要人工清一次。顺手剥掉「【…】」前缀并据此修正 `comment_role`。
 - **`fq_shadow --from-db`**：对全部项目用同一个 `--title-extraction`（`fq_shadow.py:93, 116-117`），而 TV 按项目 mapping 切（`annotate_feature_pass.py:209-210`；`mappings/TGV_phase1.yaml` 是 column 模式）。不按 mapping 切，一致率会被切法差异污染（正是 D-081 提到的「切段差异」）。`extractor=like.llm:*` 若同一篇有多个 llm 模型的 primary 行，`:84-85` 后写覆盖先写。
 - **评论三列**：要么补 `comment_type` 题并在 backfill 里回写 comments 三列，要么把 docs/31 §3 ② 改成「答案落账本，不回写」。

@@ -30,92 +30,92 @@
 
 ## 与现行抽取器不一致的格子（篇 · 题 · 现行 → Jev · Jev 概率 · 歧义）
 
-- NRT_phase2_recuXYC07aiPXm · asks_for_help · 否 → 是 · 0.83 · 
-- NRT_phase3_recv1A3EXVZLGU · asks_for_help · 是 → 否 · 0.57 · 歧义
-- NUC_phase1_recv3rSop52dZR · asks_for_help · 否 → 是 · 0.76 · 
-- NUC_phase1_recv59erAaKllf · asks_for_help · 否 → 是 · 0.88 · 
-- OKMAN_phase1_recvoEvW6RrpbZ · asks_for_help · 否 → 是 · 0.66 · 
-- NRT_phase2_recuYyYJm2MuYC · calls_out_reader_group · 是 → 否 · 0.67 · 
-- NRT_phase2_recuZkIQtVBW1l · calls_out_reader_group · 是 → 否 · 0.55 · 歧义
-- NUC_phase1_recv2Z8m1lnHwZ · calls_out_reader_group · 是 → 否 · 0.61 · 歧义
-- NUC_phase1_recv2lNktp6h13 · calls_out_reader_group · 是 → 否 · 0.51 · 歧义
-- SPX_phase1_recvqVAd4Gs0Lw · calls_out_reader_group · 否 → 是 · 0.55 · 歧义
-- SPX_phase1_recvqVAd4GvnCd · calls_out_reader_group · 是 → 否 · 0.67 · 
-- NRT_phase2_recuYyYJm2MuYC · comparison_group · 否 → 是 · 0.86 · 
-- NUC_phase1_recv59erAaKllf · comparison_group · 否 → 是 · 0.6 · 歧义
-- SPX_phase1_recvtWVFOWlNeJ · comparison_group · 是 → 否 · 0.85 · 
-- NUC_phase1_recv4LUeQWvDEd · divisive_claim · 否 → 是 · 0.74 · 
-- NUC_phase1_recv59erAaKllf · divisive_claim · 否 → 是 · 0.54 · 歧义
-- SPX_phase1_recvqVAd4GvnCd · divisive_claim · 是 → 否 · 0.56 · 歧义
-- SPX_phase1_recvsxkitAgg8c · efficacy_promise · 否 → 是 · 0.52 · 歧义
-- NRT_phase2_recuYs7CP28GTg · ending_asks_reader · 是 → 否 · 0.62 · 歧义
-- NUC_phase1_recv3rSop52dZR · ending_asks_reader · 是 → 否 · 0.53 · 歧义
-- OKMAN_phase1_recvmpA0N0zZng · ending_asks_reader · 是 → 否 · 0.63 · 歧义
-- OKMAN_phase1_recvrTMpirGoN0 · ending_asks_reader · 否 → 是 · 0.9 · 
-- OKMAN_phase1_recvrd83rmeBC5 · ending_asks_reader · 是 → 否 · 0.55 · 歧义
-- NRT_phase2_recuZkIQtVBW1l · has_body_sensation · 否 → 是 · 0.81 · 
-- NUC_phase1_recv4LUeQWvDEd · has_body_sensation · 是 → 否 · 0.54 · 歧义
-- SPX_phase1_recvqVAd4GvnCd · has_direct_quote · 否 → 是 · 0.6 · 歧义
-- NRT_phase2_recuYs7CP28GTg · has_specific_place · 否 → 是 · 0.88 · 
-- NRT_phase2_recuZkJtsfhvnx · has_specific_place · 是 → 否 · 0.54 · 歧义
-- NRT_phase3_recv0wDwqPB9P5 · has_specific_place · 是 → 否 · 0.79 · 
-- NUC_phase1_recv59erAaKllf · has_specific_place · 是 → 否 · 0.5 · 歧义
-- SPX_phase1_recvsxkitAgg8c · has_specific_place · 否 → 是 · 0.77 · 
-- SPX_phase1_recvtWVFOWlNeJ · has_specific_place · 否 → 是 · 0.64 · 歧义
-- NRT_phase2_recuXYC07aiPXm · has_specific_time · 是 → 否 · 0.62 · 歧义
-- NUC_phase1_recv2Z8m1lnHwZ · has_specific_time · 否 → 是 · 0.69 · 
-- NUC_phase1_recv4LUeQWvDEd · has_specific_time · 是 → 否 · 0.73 · 
-- OKMAN_phase1_recvngg4GKkBDr · has_specific_time · 是 → 否 · 0.78 · 
-- SPX_phase1_recvtWVFOW0mGs · has_specific_time · 否 → 是 · 0.69 · 
-- NRT_phase2_recuXYC07aiPXm · judged_by_others · 否 → 是 · 0.63 · 歧义
-- NUC_phase1_recv2lNktp6h13 · judged_by_others · 否 → 是 · 0.77 · 
-- NRT_phase2_recuYyYJm2KerZ · narrator_identity · 否 → 是 · 0.77 · 
-- NRT_phase3_recv0xer3f2I22 · narrator_identity · 否 → 是 · 0.7 · 
-- NRT_phase3_recv4TC4JgofIx · narrator_identity · 否 → 是 · 0.55 · 歧义
-- NUC_phase1_recv2Z8m1lnHwZ · narrator_identity · 否 → 是 · 0.76 · 
-- NUC_phase1_recv3JWU20d8TP · narrator_identity · 否 → 是 · 0.72 · 
-- NUC_phase1_recv3K4xf09gDe · narrator_identity · 否 → 是 · 0.76 · 
-- SPX_phase1_recvqVAd4Gs0Lw · narrator_identity · 否 → 是 · 0.58 · 歧义
-- NRT_phase3_recv0xer3flcF3 · negative_outcome_happened · 否 → 是 · 0.87 · 
-- NUC_phase1_recv2Z8m1l4wUd · negative_outcome_happened · 否 → 是 · 0.83 · 
-- NUC_phase1_recv2Z8m1lnHwZ · negative_outcome_happened · 否 → 是 · 0.51 · 歧义
-- NUC_phase1_recv59erAaKllf · negative_outcome_happened · 是 → 否 · 0.56 · 歧义
-- OKMAN_phase1_recvqtis0iHKYk · negative_outcome_happened · 否 → 是 · 0.85 · 
-- NRT_phase2_recuZ8Lij7vGAj · opening_type · 具体事件 → 数据事实 · 0.5 · 歧义
-- NRT_phase3_recv0xer3flcF3 · opening_type · 具体事件 → 数据事实 · 0.43 · 歧义
-- NUC_phase1_recv2Z8m1lpGw1 · opening_type · 具体事件 → 观点断言 · 0.58 · 歧义
-- NUC_phase1_recv4LUeQWvDEd · opening_type · 感叹情绪 → 观点断言 · 0.61 · 
-- NUC_phase1_recv59erAaKllf · opening_type · 具体事件 → 身份自述 · 0.71 · 
-- OKMAN_phase1_recvnBz7VKNxqT · opening_type · 感叹情绪 → 观点断言 · 0.53 · 歧义
-- OKMAN_phase1_recvqtis0iHKYk · opening_type · 感叹情绪 → 观点断言 · 0.62 · 
-- OKMAN_phase1_recvrTMpirGoN0 · opening_type · 观点断言 → 提问 · 0.57 · 歧义
-- SPX_phase1_recvqVAd4Gs0Lw · opening_type · 具体事件 → 身份自述 · 0.62 · 
-- SPX_phase1_recvqVAd4GvnCd · opening_type · 身份自述 → 具体事件 · 0.54 · 歧义
-- SPX_phase1_recvtWVFOW0mGs · opening_type · 感叹情绪 → 具体事件 · 0.76 · 
-- OKMAN_phase1_recvoEvW6RrpbZ · own_experience · 是 → 否 · 0.53 · 歧义
-- OKMAN_phase1_recvqtis0iHKYk · own_experience · 否 → 是 · 0.55 · 歧义
-- SPX_phase1_recvqVAd4Gs0Lw · own_experience · 否 → 是 · 0.59 · 歧义
-- NRT_phase2_recuZ8Lij7vGAj · product_role · 解决方案 → 主角 · 0.55 · 歧义
-- NRT_phase3_recv0wDwqPB9P5 · product_role · 解决方案 → 主角 · 0.61 · 
-- NRT_phase3_recv1vrL72SFzE · product_role · 顺带一提 → 未出现 · 0.58 · 歧义
-- NUC_phase1_recv2Z8m1lpGw1 · product_role · 未出现 → 解决方案 · 0.43 · 歧义
-- NUC_phase1_recv2lNktp6h13 · product_role · 只暗示 → 解决方案 · 0.83 · 
-- NUC_phase1_recv3K4xf09gDe · product_role · 未出现 → 解决方案 · 0.31 · 歧义
-- NUC_phase1_recv59erAaKllf · product_role · 主角 → 解决方案 · 0.87 · 
-- SPX_phase1_recvqVAd4Gs0Lw · product_role · 未出现 → 主角 · 0.42 · 歧义
-- NRT_phase2_recuXp4TjZJ1mu · turning_point · 否 → 是 · 0.66 · 
-- NRT_phase2_recuYs7CP28GTg · turning_point · 否 → 是 · 0.53 · 歧义
-- NRT_phase2_recuYyYJm2KerZ · turning_point · 是 → 否 · 0.51 · 歧义
-- NRT_phase3_recv0wDwqPB9P5 · turning_point · 否 → 是 · 0.52 · 歧义
-- NRT_phase3_recv1ARtq6nE06 · turning_point · 否 → 是 · 0.8 · 
-- NRT_phase3_recv1vrL72SFzE · turning_point · 否 → 是 · 0.79 · 
-- NUC_phase1_recv2xd6lzC7a0 · turning_point · 否 → 是 · 0.69 · 
-- NUC_phase1_recv3K4xf09gDe · turning_point · 否 → 是 · 0.83 · 
-- NUC_phase1_recv3rSop52dZR · turning_point · 否 → 是 · 0.59 · 歧义
-- OKMAN_phase1_recvngg4GKFMep · turning_point · 否 → 是 · 0.59 · 歧义
-- SPX_phase1_recvsxkitAfnoK · turning_point · 否 → 是 · 0.64 · 歧义
-- NUC_phase1_recv2lNktp6h13 · withholds_product_name · 是 → 否 · 0.69 · 
-- OKMAN_phase1_recvoEvW6RrpbZ · withholds_product_name · 是 → 否 · 0.83 · 
+- NRT_phase2_recEXAMPLE0008 · asks_for_help · 否 → 是 · 0.83 · 
+- NRT_phase3_recEXAMPLE0009 · asks_for_help · 是 → 否 · 0.57 · 歧义
+- NUC_phase1_recEXAMPLE0010 · asks_for_help · 否 → 是 · 0.76 · 
+- NUC_phase1_recEXAMPLE0011 · asks_for_help · 否 → 是 · 0.88 · 
+- OKMAN_phase1_recEXAMPLE0012 · asks_for_help · 否 → 是 · 0.66 · 
+- NRT_phase2_recEXAMPLE0013 · calls_out_reader_group · 是 → 否 · 0.67 · 
+- NRT_phase2_recEXAMPLE0014 · calls_out_reader_group · 是 → 否 · 0.55 · 歧义
+- NUC_phase1_recEXAMPLE0015 · calls_out_reader_group · 是 → 否 · 0.61 · 歧义
+- NUC_phase1_recEXAMPLE0016 · calls_out_reader_group · 是 → 否 · 0.51 · 歧义
+- SPX_phase1_recEXAMPLE0017 · calls_out_reader_group · 否 → 是 · 0.55 · 歧义
+- SPX_phase1_recEXAMPLE0018 · calls_out_reader_group · 是 → 否 · 0.67 · 
+- NRT_phase2_recEXAMPLE0013 · comparison_group · 否 → 是 · 0.86 · 
+- NUC_phase1_recEXAMPLE0011 · comparison_group · 否 → 是 · 0.6 · 歧义
+- SPX_phase1_recEXAMPLE0019 · comparison_group · 是 → 否 · 0.85 · 
+- NUC_phase1_recEXAMPLE0020 · divisive_claim · 否 → 是 · 0.74 · 
+- NUC_phase1_recEXAMPLE0011 · divisive_claim · 否 → 是 · 0.54 · 歧义
+- SPX_phase1_recEXAMPLE0018 · divisive_claim · 是 → 否 · 0.56 · 歧义
+- SPX_phase1_recEXAMPLE0021 · efficacy_promise · 否 → 是 · 0.52 · 歧义
+- NRT_phase2_recEXAMPLE0022 · ending_asks_reader · 是 → 否 · 0.62 · 歧义
+- NUC_phase1_recEXAMPLE0010 · ending_asks_reader · 是 → 否 · 0.53 · 歧义
+- OKMAN_phase1_recEXAMPLE0023 · ending_asks_reader · 是 → 否 · 0.63 · 歧义
+- OKMAN_phase1_recEXAMPLE0024 · ending_asks_reader · 否 → 是 · 0.9 · 
+- OKMAN_phase1_recEXAMPLE0025 · ending_asks_reader · 是 → 否 · 0.55 · 歧义
+- NRT_phase2_recEXAMPLE0014 · has_body_sensation · 否 → 是 · 0.81 · 
+- NUC_phase1_recEXAMPLE0020 · has_body_sensation · 是 → 否 · 0.54 · 歧义
+- SPX_phase1_recEXAMPLE0018 · has_direct_quote · 否 → 是 · 0.6 · 歧义
+- NRT_phase2_recEXAMPLE0022 · has_specific_place · 否 → 是 · 0.88 · 
+- NRT_phase2_recEXAMPLE0026 · has_specific_place · 是 → 否 · 0.54 · 歧义
+- NRT_phase3_recEXAMPLE0027 · has_specific_place · 是 → 否 · 0.79 · 
+- NUC_phase1_recEXAMPLE0011 · has_specific_place · 是 → 否 · 0.5 · 歧义
+- SPX_phase1_recEXAMPLE0021 · has_specific_place · 否 → 是 · 0.77 · 
+- SPX_phase1_recEXAMPLE0019 · has_specific_place · 否 → 是 · 0.64 · 歧义
+- NRT_phase2_recEXAMPLE0008 · has_specific_time · 是 → 否 · 0.62 · 歧义
+- NUC_phase1_recEXAMPLE0015 · has_specific_time · 否 → 是 · 0.69 · 
+- NUC_phase1_recEXAMPLE0020 · has_specific_time · 是 → 否 · 0.73 · 
+- OKMAN_phase1_recEXAMPLE0028 · has_specific_time · 是 → 否 · 0.78 · 
+- SPX_phase1_recEXAMPLE0029 · has_specific_time · 否 → 是 · 0.69 · 
+- NRT_phase2_recEXAMPLE0008 · judged_by_others · 否 → 是 · 0.63 · 歧义
+- NUC_phase1_recEXAMPLE0016 · judged_by_others · 否 → 是 · 0.77 · 
+- NRT_phase2_recEXAMPLE0030 · narrator_identity · 否 → 是 · 0.77 · 
+- NRT_phase3_recEXAMPLE0031 · narrator_identity · 否 → 是 · 0.7 · 
+- NRT_phase3_recEXAMPLE0032 · narrator_identity · 否 → 是 · 0.55 · 歧义
+- NUC_phase1_recEXAMPLE0015 · narrator_identity · 否 → 是 · 0.76 · 
+- NUC_phase1_recEXAMPLE0033 · narrator_identity · 否 → 是 · 0.72 · 
+- NUC_phase1_recEXAMPLE0034 · narrator_identity · 否 → 是 · 0.76 · 
+- SPX_phase1_recEXAMPLE0017 · narrator_identity · 否 → 是 · 0.58 · 歧义
+- NRT_phase3_recEXAMPLE0035 · negative_outcome_happened · 否 → 是 · 0.87 · 
+- NUC_phase1_recEXAMPLE0036 · negative_outcome_happened · 否 → 是 · 0.83 · 
+- NUC_phase1_recEXAMPLE0015 · negative_outcome_happened · 否 → 是 · 0.51 · 歧义
+- NUC_phase1_recEXAMPLE0011 · negative_outcome_happened · 是 → 否 · 0.56 · 歧义
+- OKMAN_phase1_recEXAMPLE0037 · negative_outcome_happened · 否 → 是 · 0.85 · 
+- NRT_phase2_recEXAMPLE0038 · opening_type · 具体事件 → 数据事实 · 0.5 · 歧义
+- NRT_phase3_recEXAMPLE0035 · opening_type · 具体事件 → 数据事实 · 0.43 · 歧义
+- NUC_phase1_recEXAMPLE0039 · opening_type · 具体事件 → 观点断言 · 0.58 · 歧义
+- NUC_phase1_recEXAMPLE0020 · opening_type · 感叹情绪 → 观点断言 · 0.61 · 
+- NUC_phase1_recEXAMPLE0011 · opening_type · 具体事件 → 身份自述 · 0.71 · 
+- OKMAN_phase1_recEXAMPLE0040 · opening_type · 感叹情绪 → 观点断言 · 0.53 · 歧义
+- OKMAN_phase1_recEXAMPLE0037 · opening_type · 感叹情绪 → 观点断言 · 0.62 · 
+- OKMAN_phase1_recEXAMPLE0024 · opening_type · 观点断言 → 提问 · 0.57 · 歧义
+- SPX_phase1_recEXAMPLE0017 · opening_type · 具体事件 → 身份自述 · 0.62 · 
+- SPX_phase1_recEXAMPLE0018 · opening_type · 身份自述 → 具体事件 · 0.54 · 歧义
+- SPX_phase1_recEXAMPLE0029 · opening_type · 感叹情绪 → 具体事件 · 0.76 · 
+- OKMAN_phase1_recEXAMPLE0012 · own_experience · 是 → 否 · 0.53 · 歧义
+- OKMAN_phase1_recEXAMPLE0037 · own_experience · 否 → 是 · 0.55 · 歧义
+- SPX_phase1_recEXAMPLE0017 · own_experience · 否 → 是 · 0.59 · 歧义
+- NRT_phase2_recEXAMPLE0038 · product_role · 解决方案 → 主角 · 0.55 · 歧义
+- NRT_phase3_recEXAMPLE0027 · product_role · 解决方案 → 主角 · 0.61 · 
+- NRT_phase3_recEXAMPLE0041 · product_role · 顺带一提 → 未出现 · 0.58 · 歧义
+- NUC_phase1_recEXAMPLE0039 · product_role · 未出现 → 解决方案 · 0.43 · 歧义
+- NUC_phase1_recEXAMPLE0016 · product_role · 只暗示 → 解决方案 · 0.83 · 
+- NUC_phase1_recEXAMPLE0034 · product_role · 未出现 → 解决方案 · 0.31 · 歧义
+- NUC_phase1_recEXAMPLE0011 · product_role · 主角 → 解决方案 · 0.87 · 
+- SPX_phase1_recEXAMPLE0017 · product_role · 未出现 → 主角 · 0.42 · 歧义
+- NRT_phase2_recEXAMPLE0042 · turning_point · 否 → 是 · 0.66 · 
+- NRT_phase2_recEXAMPLE0022 · turning_point · 否 → 是 · 0.53 · 歧义
+- NRT_phase2_recEXAMPLE0030 · turning_point · 是 → 否 · 0.51 · 歧义
+- NRT_phase3_recEXAMPLE0027 · turning_point · 否 → 是 · 0.52 · 歧义
+- NRT_phase3_recEXAMPLE0043 · turning_point · 否 → 是 · 0.8 · 
+- NRT_phase3_recEXAMPLE0041 · turning_point · 否 → 是 · 0.79 · 
+- NUC_phase1_recEXAMPLE0044 · turning_point · 否 → 是 · 0.69 · 
+- NUC_phase1_recEXAMPLE0034 · turning_point · 否 → 是 · 0.83 · 
+- NUC_phase1_recEXAMPLE0010 · turning_point · 否 → 是 · 0.59 · 歧义
+- OKMAN_phase1_recEXAMPLE0045 · turning_point · 否 → 是 · 0.59 · 歧义
+- SPX_phase1_recEXAMPLE0046 · turning_point · 否 → 是 · 0.64 · 歧义
+- NUC_phase1_recEXAMPLE0016 · withholds_product_name · 是 → 否 · 0.69 · 
+- OKMAN_phase1_recEXAMPLE0012 · withholds_product_name · 是 → 否 · 0.83 · 
 
 ## 证据核对（按题）
 
