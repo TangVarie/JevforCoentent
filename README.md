@@ -15,7 +15,7 @@
 | 目录 | 内容 |
 |---|---|
 | `judge/` | `jev_client`（调用、重试、mock）· `banks`（两种题库格式 → 一种内部表示；歧义判定）· `spans`（TV 同款切片、切句）· `core`（判一篇 / 判一个 state、证据选句、账本行、SQL / PostgREST 写入）· `loop`（稿子的生产回路：brief 编译成项目题库、best-of-k、判 → 修改单 → 修补）· `comments`（评论的生产回路：评论位、best-of-k、修改单、评论区成组判、换位）· `external`（外部语料：TikHub 抓取、预算、去重、分诊、打标）· `draft`（一篇稿子判哪几层、哪些硬约束：`/judge_draft` 用，MCP 经 HTTP 间接用）· `policy`（数据出境：处方药未发布稿不出境；项目层看 `project_layer_cleared`，10-20 起 `"*"` 全部放行）· `rules`（`/compile_rules`：写作台的自由文本规则编成写后检查）· `hidden`（暗题：人感题库每季度 1/3 不进任何给写手看的输出）· `api`（HTTP `/judge` · `/judge_draft` · `/compile_rules`）· `mcp_server`（内部 / 运维机器用的 stdio MCP：HTTP 服务的薄客户端，不持 Jev 密钥、不读题库；写手的判稿入口在写作台 deskcore，见 docs/31 §5.4） |
-| `banks/` | `vendor/feature_questions_v0_1.yaml` TV 的 fq 题库原样 vendor（TV 冻结后的那份，带每题的闸一裁决 `gate1_status`；SHA256SUMS 记校验和，测试钉住）· `vendor/tv_feature_bank.py` TV 的 `scripts/feature_bank.py` 原样 vendor（里面也有 TV 的 code:v2 代码特征，本仓只用切片和摘要，切片还是 v1）。两份都取自 TV 的同一个提交，提交号和 PINS 在 `tests/test_tv_vendor_alignment.py`（CI 按它从 TV 公开仓取原文件逐字节比，并核这个提交在 TV main 上）；重新 vendor 只用 `scripts/revendor_tv.py`· `comment_reader_v0.6` 读者侧评论 7 题（C4 原样，D-112 owner 10-16 验收：四道门槛题 + 三道参考题；写手评论工具和评论回填默认用它）· `comment_reader_v0.4` 上一版读者侧 7 题（v0.3 + 按篇 / 按项目的占位符，用例文件的 fill 填回去逐字等同 v0.3）· `comment_thread_v0.4` 评论区 4 题（v0.3 + praise_share 的出口「评论太少」；v0.3 留给金标准）· `comment_ops_v0.2` 运营侧 comment_intent（草案；蓝词植入改成只看文字能判的定义，state 不带蓝词清单）· `platform_health_v0.1` 大健康平台层（草案）· `human_feel_para_v0.2` 人感段级（草案；para_function 加出口「说不清」）· `external_triage_v0.1` 外部语料分诊 4 题（草案）· `gold/` 金标准 |
+| `banks/` | `vendor/feature_questions_v0_1.yaml` TV 的 fq 题库原样 vendor（TV 冻结后的那份，带每题的闸一裁决 `gate1_status`；SHA256SUMS 记校验和，测试钉住）· `vendor/tv_feature_bank.py` TV 的 `scripts/feature_bank.py` 原样 vendor（里面也有 TV 的 code:v2 代码特征，本仓只用切片和摘要，切片还是 v1）。两份都取自 TV 的同一个提交，提交号和 PINS 在 `tests/test_tv_vendor_alignment.py`（CI 按它从 TV 公开仓取原文件逐字节比，并核这个提交在 TV main 上）；重新 vendor 只用 `scripts/revendor_tv.py`· `comment_reader_v0.7` 读者侧评论 7 题（v0.6 原题、同一个 `bank_version`，只把模型换成 `jev-1.14.0`；D-192 切换，owner 12-07 同意；写手评论工具和评论回填默认用它）· `comment_reader_v0.6` C4 原样（D-112 owner 10-16 验收：四道门槛题 + 三道参考题；模型 `jev-1.13.0`，D-112 / D-192 的合同和评测仍绑它）· `comment_reader_v0.4` 上一版读者侧 7 题（v0.3 + 按篇 / 按项目的占位符，用例文件的 fill 填回去逐字等同 v0.3）· `comment_thread_v0.4` 评论区 4 题（v0.3 + praise_share 的出口「评论太少」；v0.3 留给金标准）· `comment_ops_v0.2` 运营侧 comment_intent（草案；蓝词植入改成只看文字能判的定义，state 不带蓝词清单）· `platform_health_v0.1` 大健康平台层（草案）· `human_feel_para_v0.2` 人感段级（草案；para_function 加出口「说不清」）· `external_triage_v0.1` 外部语料分诊 4 题（草案）· `gold/` 金标准 |
 | `scripts/` | `run_gold.py` 金标准评测 · `evaluate_jev_upgrade.py` Jev 换版本复核（D-112 的 40 条和同一份人工参考，只换模型，和 1.13 存档逐格比；见 docs/jev-upgrade-1.14.md）· `fq_shadow.py` 特征层影子跑（与现行抽取器 / D-081 表比对，出 SQL）· `backfill_comments.py` 评论回填（运营写的评论和链接巡查抄回来的读者评论分开算：读者评论只跑读者侧题库；巡查来的行里命中预埋关键词的（TV 写 `is_scripted = true`）和贴主自己的回复（`comment_role = 贴主`）不算读者评论、不跑题、单独报数；TV `notes_v1_27` 的 `source` 列还没有时同以前）· `external_corpus.py` 外部语料定时抓取（`--dry-run` 算钱、`--probe` 钉字段、`--rows` 出两张表的行）· `apply_rows.py` 把 rows.json 经 PostgREST 写进 TV（TV 没有、也不该有执行任意 SQL 的 RPC）· `known_external_ids.py` 从 TV 拉已入库的外部笔记 id 做第二道去重 · `backfill_external_publish_time.py` 一次性回填旧外部笔记的 `publish_time`（默认只看不写） |
 | `config/` | `external_corpus.yaml`：品类、关键词、排序、页数、每次 / 每月上限、预算——量级和频率都在这里改 · `data_policy.yaml`：处方药项目、合同已清出境的项目、放行项目层的项目 · `hidden_rotation.yaml`：暗题的比例与手工指定 |
 | `migrations/` | `notes_v1_17_judge_subjects.sql`（账本加 comment / ssll_sample / external_note，prob 口径统一）· `notes_v1_18_external_notes.sql`（外部笔记表 + 参考分布视图 `v_external_reference`） |
@@ -50,6 +50,20 @@ python3 scripts/external_corpus.py --dry-run   # 外部语料：先看这次要�
 `JUDGE_PROJECT` / `JUDGE_CATEGORY`（默认项目代号与品类；`project` 两处都没有在本地就拒绝，其余数据出境规则由服务端执行并回显在 `policy`）· `JUDGE_HTTP_TIMEOUT_SEC`（默认 180；429 / 5xx 退避重试最多 2 次）·
 `JUDGE_ALLOW_LOCAL_JEV=1`（旧stdio MCP三个评论工具的本机路径默认拒绝；内部机器需合法持有vendor密钥及本地banks。写手使用deskcore转发的HTTP接口，服务开关仍关闭，见HANDOFF）。写手机器上**没有** `TYPESAFE_API_KEY`，MCP 不读 `banks/`、不 import `judge.hidden`。
 账本里的 `bank_sha256` 用 TV 同款规范化摘要（剔掉顶格的 `status:` / `frozen_sha256:` 两行和缩进的 `gate1_status:` 行再算），与 TV 自己写的行同口径，冻结题库、改闸一裁决都不会把行劈成两批；`banks/vendor/SHA256SUMS` 钉的是整文件。
+
+## 部署：哪些合并会重启线上服务（2026-12-02）
+
+Railway 从 main 部署 `judge` 服务，每次部署都会重启它；写作台存稿时等这个服务最多 8 秒（docs/00 #4），白天重启会打到写手。
+`railway.json` 的 `build.watchPatterns` 先全部包含（第一条 `**`；不写成 `/**`，因为不处理开头斜杠的比对方式下 `/**` 一个文件都匹配不上，那就成了改了代码不部署），再排除服务运行和构建都不读的路径：`docs/`、`tests/`、`.github/`、`scripts/`、`fixtures/`、`migrations/`，以及根目录的 `README.md`、`HANDOFF.md`。
+只动这些路径的合并不再部署、不再重启，所以线上那条部署对应的提交可以落后于 main 的最新提交；动到别的任何文件（`judge/`、`banks/`、`config/`、`requirements.txt`、`Procfile`、`railway.json`，以及这里没列的新路径）照旧部署。空提交也不再触发部署，要原样再部署一次就在 Railway 控制台手动点。
+
+- **改排除项之前**：只能排除服务不读的路径。服务从 `uvicorn judge.api:app` 起，读的是 `judge/`、`banks/`（含 `banks/vendor/tv_feature_bank.py`）和 `config/`；`judge/` 哪天 import 了 `scripts/` 下的模块，就把 `scripts/` 那两条拿掉。每个目录写两条（`!/docs/` 和 `!/docs/**`）：按 git 自己的 gitignore 规则，父目录还被 `**` 命中时里面的文件反选不回来，只写 `!/docs/**` 排除不掉；逐文件比对的实现两种写法结果一样，所以两条都写。`tests/test_railway_watch_patterns.py` 钉住：第一条是全包含、后面只有排除项、目录成对、排除项碰不到上面这几样。排除项写错或漏写，最坏是和以前一样每次合并都部署。
+- **上线后怎么验证**（三步都看到才算这份配置生效；前两步也可能是 Railway 判这次合并时还在用旧设置，证明不了全包含那条真的起作用）：
+  1. 加上这份配置的那次合并改了 `railway.json`，Railway 上应当有一条新部署。
+  2. 之后第一次只改文档的合并，Railway 上应当没有新的构建，线上生效的还是上一条部署。
+  3. 之后第一次动到 `judge/`、`banks/`、`config/` 或其他没排除的路径的合并，Railway 上必须有一条新部署。没有就是全包含那条没起作用：在控制台手动部署一次，再把 `watchPatterns` 撤掉查原因（撤掉的那次合并要是也没部署，同样手动点一次）。
+- **另一条通道**：`JUDGE_BANKS_DIR`、`JUDGE_POLICY_CONFIG`、`JUDGE_HIDDEN_CONFIG` 三个环境变量能把题库和两份配置挪到别的目录。线上要是哪个指进了被排除的目录，那个目录的改动就不会部署。默认都不设（用仓库里的 `banks/`、`config/`）；改排除项或设这三个变量之前先看一眼 Railway 上 `judge` 服务的 Variables（只看有没有、指到哪）。
+- **改排除项之前**另外要核：服务除了 import，有没有按路径读被排除目录里的文件（`open`、`Path(...)`、`importlib`）。测试只钉住了 `judge/` 和切片器里的 import，按路径读的要人工 grep。
 
 ## 数据出境、暗题、闸二门禁
 
@@ -147,7 +161,7 @@ python3 scripts/external_corpus.py --dry-run   # 外部语料：先看这次要�
 `judge/comments.py`：评论位（Slot）是目标画像——要做什么、能不能点名、要不要接住帖子、读者能拿到什么；默认一组 = 提问 ×2 + 补充经验 ×1 + 贴主回复答疑 ×1，brief 可换。
 **2026-11-03 评论口径**：各位默认允许自然点名品牌，不要求条条点名；`max_named` 默认 `null`，没有固定点名配额，显式整数上限和 `may_name_brand=false` 仍有效。
 经验和答疑位允许有真实素材依据的体验、评价和推荐。「亲历背书 / 旁观推荐」只作表达分类和标记，不因分类自动送复核，也不证明事实属实；生成端仍须核对素材，不编造使用事实。
-冻结 `comment_reader_v0.6` 的题面和 digest 不变，其中旧 `feeds` 的高风险路由说明由上述现行路由覆盖。
+冻结 `comment_reader_v0.6` 的题面和 digest 不变，其中旧 `feeds` 的高风险路由说明由上述现行路由覆盖；D-192 切换部署以后线上用的 `comment_reader_v0.7`（owner 12-07 同意；部署时刻见 truth-vault D-192）题面相同（只换模型），同样适用。
 写手通过 HTTP 判候选时，四项门槛题和门槛漏答/歧义复核照常；语气、价值、像安排及整组四道模型题仅作提示，见 [评论接口口径](docs/comment-tools-rollout-2026-10-12.md)。
 内部 `produce_comments(client, generator, post, slots, prompt_for, reader=…, thread=…, ops=…)` 仍按所传题库生成候选、给修改单并处理整组结果；它保留原来的整组模型门槛，不等同于写手 HTTP 的提示口径。
 题干里按篇变的部分（帖子要点、主体是机构还是产品）由 `fill_for(post)` 填占位符；漏填会报错，不会拿别的帖子的要点去判。占位符只认英文标识符（`{post_points}`）；模板里写成 `{帖子要点}` 这种填不进去的花括号也按漏填报错（2026-11-25，TV S-18），只查模板原文、不查填进去的帖子正文。
@@ -168,7 +182,7 @@ I-35 封面试点（`scripts/cover_pilot.py`，手动 workflow `cover-pilot`，2
 
 ## 三个仓库怎么接
 
-- **truth-vault**：两份迁移已落进 TV 的 `schemas/`（排在 notes_v1_13 之后）；特征层用 `scripts/fq_shadow.py --from-db` 影子跑，过线后 worker 的 `/annotate-features` 改调 `/judge`（extractor = `jev:1.13.0`，run_tag = primary），Opus 路径留作备份；`annotate_feature_pass` 的续跑判据从 `llm:%` 改成按 extractor 传入。
+- **truth-vault**：两份迁移已落进 TV 的 `schemas/`（排在 notes_v1_13 之后）；特征层用 `scripts/fq_shadow.py --from-db` 影子跑，过线后 worker 的 `/annotate-features` 改调 `/judge`（extractor = `jev:<模型版本>`，写这段时是 `jev:1.13.0`、D-192 切换后是 `jev:1.14.0`；run_tag = primary），Opus 路径留作备份；`annotate_feature_pass` 的续跑判据从 `llm:%` 改成按 extractor 传入。
 - **autowriter / deskcore**：`commit_drafts` 写锁释放后 HTTP 调 `/judge_draft`（带 project；层与硬约束按数据出境规则定），答案落 `note_feature_answers(aw_version)`，返回里带修改单；判失败只记状态，不影响入库。deskcore 保持零 LLM。写手的 `judge_draft` / `repair_plan_for` / `list_banks` 也由 deskcore 转发到同一个 `/judge_draft`（2026-10-09 autowriter#95：写手不装本仓、不持 judge 密钥）；`judge.mcp_server` 这个 stdio 薄客户端只给内部 / 运维机器。
 - **sanshengliubu**：网感循环的二审影子跑 `/judge`（题库 `ssll_critic_v0.1`，advisory，只写进 `_jev_arbitration` 与 stage_log，不改分流）；`sample_one_cell` 保留正文后用 `feature_questions_v0_1 + human_feel_para` 判 5 篇 / cell；`comment_seeds` 走 `comments.produce_comments`（工部·构建出候选，本仓判和换位）。
 

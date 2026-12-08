@@ -27,6 +27,8 @@
 | `comment_thread_v0.3.yaml` | `c3719740e3a1` | `f8382020a1c2` |
 | `comment_thread_v0.4.yaml` | `5a1d852f52a4` | `6a61203ea123` |
 
+（2026-12-07 D-192 切换：`comment_thread_v0.4` 和 `comment_ops_v0.2` 的模型行改成 `jev-1.14.0`，digest 又变了一次；上表是 11-15 那次的记录，现在的 digest 以 `/banks` 为准。）
+
 影响有两处。一，账本里此后用 `comment_reader_v0.4`、`comment_thread_v0.4` 判出来的新行带新校验和，旧行带旧校验和，按校验和分组时会分成两批，题目其实相同。二，10-13 那批评测包（100 条参考标签、标注包）绑定的是 `comment_reader_v0.4` 的旧校验和，`scripts/evaluate_comment_reference.py`、`ingest_comment_annotations.py`、`prepare_comment_gold.py` 会拒绝校验和对不上的包，所以那批包不能直接对着现在的文件重跑；确实要重跑，就从 git 历史取回 11-15 之前的这份文件。线上放行用的 `comment_reader_v0.6` 和 `comment_ops_v0.2` 没有动，D-112 的绑定不受影响。`HANDOFF.md` 和 `docs/comment-reference-evaluation-2026-10-13.md` 里记的校验和旁边已加注。
 
 题库各版本的选项举例里有几个两到四个字的常用词与原评论相同（冻结的 v0.6 也有），不算原文，没有动。

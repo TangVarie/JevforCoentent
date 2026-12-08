@@ -60,8 +60,10 @@ def verify_sample(rows: list, contract: dict) -> list:
     return rows
 
 
-def fetch_sample(contract: dict, *, url: str, key: str, get=None) -> list:
-    """Read the 40 rows from production (truth_vault, read-only) and rebuild the frozen sample exactly."""
+def fetch_sample(contract: dict, *, url: str, key: str, get=None, verify=None) -> list:
+    """Read the 40 rows from production (truth_vault, read-only) and rebuild the frozen sample exactly.
+
+    ``verify`` defaults to ``verify_sample``; another evaluation reusing this sample may pass its own check."""
     if get is None:
         import requests
         def get(path, params):
@@ -86,7 +88,7 @@ def fetch_sample(contract: dict, *, url: str, key: str, get=None) -> list:
                      "comment_role": c["comment_role"], "title": n["title"],
                      "raw_content": (n["raw_content"] or "")[:n_chars], "project_id": n["project_id"],
                      "category": projects[n["project_id"]]["category"]})
-    return verify_sample(rows, contract)
+    return (verify or verify_sample)(rows, contract)
 
 
 def load_reference(path: Path, contract: dict, rows: list, bank) -> dict:

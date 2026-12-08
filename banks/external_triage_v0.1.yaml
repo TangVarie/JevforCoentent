@@ -8,7 +8,7 @@
 # ════════════════════════════════════════════════════════════════════
 
 bank_version: et-v0.1
-model: jev-1.13.0
+model: jev-1.14.0
 
 ambiguity:
   choice_top_min: 0.60

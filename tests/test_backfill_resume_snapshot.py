@@ -67,8 +67,8 @@ def test_resume_refuses_when_production_changed(monkeypatch, change):
 
 def test_reader_bank_is_the_accepted_c4():
     bank = B.load_bank(B.READER, name=B.READER_NAME)
-    assert B.READER_NAME == "comment_reader_v0.6" and bank.version == "cb-v0.6-candidate4"
-    assert bank.sha256 == "a0c04acf37cb05005ed2f3c01ae3b0410221a392da39b665b25879a678cd534d"
+    assert B.READER_NAME == "comment_reader_v0.7" and bank.version == "cb-v0.6-candidate4"
+    assert bank.model == "jev-1.14.0" and bank.sha256 == "297646dbc8faf33495c6804d1fb41348f5ec349d40ec1b3497fcba9325d8f8f0"    # 12-07 D-192 切换：C4 原题，只换模型
 
 
 def test_workflow_uploads_no_text_snapshot():

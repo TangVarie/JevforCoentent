@@ -214,12 +214,12 @@ def test_judge_note_mock_and_ledger_sql():
     assert r.subject_type == "note" and len(r.items) == 20 and r.calls in (1, 2)
     rows = C.ledger_rows(r, b, run_tag="shadow-test")
     # mock 判出的行 extractor 一律 mock:<模型>（传了 extractor 也不行），写库直接拒绝：假答案进不了真账本
-    assert len(rows) == 20 and {x["run_tag"] for x in rows} == {"shadow-test"} and {x["extractor"] for x in rows} == {"mock:1.13.0"}
-    assert {x["extractor"] for x in C.ledger_rows(r, b, extractor="jev:1.13.0")} == {"mock:1.13.0"}
+    assert len(rows) == 20 and {x["run_tag"] for x in rows} == {"shadow-test"} and {x["extractor"] for x in rows} == {"mock:1.14.0"}
+    assert {x["extractor"] for x in C.ledger_rows(r, b, extractor="jev:1.14.0")} == {"mock:1.14.0"}
     with pytest.raises(ValueError):
         C.postgrest_upsert(rows, "http://127.0.0.1:9", "k")
     r.meta["mock"] = False
-    assert {x["extractor"] for x in C.ledger_rows(r, b)} == {"jev:1.13.0"}
+    assert {x["extractor"] for x in C.ledger_rows(r, b)} == {"jev:1.14.0"}   # fq 题库没写模型，用代码默认（12-07 起 1.14.0，D-192）
     for x in rows:
         assert set(x) == set(C.LEDGER_COLUMNS) and x["bank_version"] == "fq-v0.1" and x["bank_sha256"] == b.sha256
         if x["invalid_reason"]:
@@ -307,7 +307,7 @@ def test_mcp_tools_mock(monkeypatch, mcp_via_testclient):
     monkeypatch.setenv("JUDGE_MOCK", "1"); monkeypatch.setenv("JUDGE_PROJECT", "TUGE"); monkeypatch.setenv("JUDGE_ALLOW_LOCAL_JEV", "1")
     from judge import mcp_server as M
     names = {b["name"] for b in M.list_banks()}
-    assert {"feature_questions_v0_1", "comment_reader_v0.6", "platform_health_v0.1", "human_feel_para_v0.2"} <= names
+    assert {"feature_questions_v0_1", "comment_reader_v0.7", "platform_health_v0.1", "human_feel_para_v0.2"} <= names
     body = "上个月报了个游泳班，第一段讲事。\n第二段讲感受，挺累的但开心。\n大家怎么看，是先调作息还是边学边调？"
     d = M.judge_draft("测试标题？", body)
     assert set(d) >= {"passed", "profile", "hard_fails", "para_stats", "policy", "plan"} and d["policy"]["project"] == "TUGE" and "ledger_rows" not in d
@@ -871,7 +871,7 @@ def test_banks_lists_latest_version_only_unless_all(monkeypatch):
     c = TestClient(app); H = {"X-Judge-Key": "k"}
     rows = c.get("/banks", headers=H).json()
     names = {x["name"] for x in rows}
-    assert "comment_reader_v0.6" in names and not ({"comment_reader_v0.3", "comment_reader_v0.4"} & names)   # D-112 验收后 v0.6 是最新
+    assert "comment_reader_v0.7" in names and not ({"comment_reader_v0.3", "comment_reader_v0.4", "comment_reader_v0.6"} & names)   # 12-07 D-192 切换后 v0.7 是最新
     assert "comment_thread_v0.4" in names and not ({"comment_thread_v0.2", "comment_thread_v0.3"} & names)
     assert "human_feel_para_v0.2" in names and "human_feel_para_v0.1" not in names
     assert "ssll_critic_v0.1" in names and "feature_questions_v0_1" in names      # 只有一版 / _v0_1 写法的照常列
