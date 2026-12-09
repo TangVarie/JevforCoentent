@@ -16,25 +16,25 @@ owner 12-08 答 truth-vault D-155：12-01 新来的处方药项目，合同允�
 
 # Jev · 2026-12-07：换到 jev-1.14.0（D-192 第 5 条）
 
-owner 12-07 同意切换（truth-vault DECISIONS D-199 第 2 条，在 truth-vault#356）。这次 PR 加了 `banks/comment_reader_v0.7.yaml`：和 v0.6 同题，只把模型换成 `jev-1.14.0`，digest 是 `297646db…`。写手评论工具和评论回填改用它；在用的六份题库和代码里的默认模型都改成 `jev-1.14.0`；冻结的题库、合同和评测产物都没动。做法、不动的清单和怎么退，见 [docs/jev-upgrade-1.14.md](docs/jev-upgrade-1.14.md) 文末「切换」一节。合并会让 Railway 的 `judge` 重新部署；要在 2026-12-13 16:00 UTC 之前上线，部署时刻记进 truth-vault D-192 和 W-62。合并后核：`/health` 的题库里有 `comment_reader_v0.7`；新写进账本的行 extractor 是 `jev:1.14.0`。合并前先确认 truth-vault#356 已合（TV 的外部方向复核改成分开两个抽取器，同一节「TV 那边要先改」），否则切换后第一个周一会整题不判。
+owner 12-07 同意切换（truth-vault DECISIONS D-199 第 2 条，在 truth-vault#356）。这次 PR 加了 `banks/comment_reader_v0.7.yaml`：和 v0.6 同题，只把模型换成 `jev-1.14.0`，digest 是 `297646db…`。写手评论工具和评论回填改用它；在用的六份题库和代码里的默认模型都改成 `jev-1.14.0`；冻结的题库、合同和评测产物都没动。做法、不动的清单和怎么退，见 [docs/jev-upgrade-1.14.md](../jev-upgrade-1.14.md) 文末「切换」一节。合并会让 Railway 的 `judge` 重新部署；要在 2026-12-13 16:00 UTC 之前上线，部署时刻记进 truth-vault D-192 和 W-62。合并后核：`/health` 的题库里有 `comment_reader_v0.7`；新写进账本的行 extractor 是 `jev:1.14.0`。合并前先确认 truth-vault#356 已合（TV 的外部方向复核改成分开两个抽取器，同一节「TV 那边要先改」），否则切换后第一个周一会整题不判。
 
 ---
 
 # Jev · 2026-11-18：I-35 封面试点（手动 workflow `cover-pilot`）
 
-TV 里没有飞书首图的 310 篇爆帖，封面能不能从发布链接经 TikHub 详情接口拿到（TV [OPEN-ITEMS I-35](https://github.com/TangVarie/truth-vault/blob/main/OPEN-ITEMS.md)、[docs/33 第 7 节](https://github.com/TangVarie/truth-vault/blob/main/docs/33-first-image-trial.md)）。owner 11-18 同意先花约 0.7 元试 10 篇。本仓加了一条只能手动点的命令和 workflow：`plan`（默认，只读 TV、不花钱）、`rehearse`（假服务上空跑全流程、不花钱）、`run`（最多 10 次详情、0.75 元，写死在代码里；confirm=I-35、只在 main；git tag `cover-pilot-i35-run-claimed` 认领唯一一次；周一、周四 02:00–13:00 UTC 拒跑）。不加任何新密钥或环境变量，不写库，定时任务不变，产物只有计数。合并会让 Railway 重启 Jev 服务（服务代码没变），别在夜跑调 Jev 的时候合。**还没跑**：合并后先 `plan`、再 `rehearse`、再 `run`，结果填进 [docs/cover-pilot-2026-11-18.md](docs/cover-pilot-2026-11-18.md)「结果」，再开 TV 只改文档的 PR 更新 I-35。
+TV 里没有飞书首图的 310 篇爆帖，封面能不能从发布链接经 TikHub 详情接口拿到（TV [OPEN-ITEMS I-35](https://github.com/TangVarie/truth-vault/blob/main/OPEN-ITEMS.md)、[docs/33 第 7 节](https://github.com/TangVarie/truth-vault/blob/main/docs/33-first-image-trial.md)）。owner 11-18 同意先花约 0.7 元试 10 篇。本仓加了一条只能手动点的命令和 workflow：`plan`（默认，只读 TV、不花钱）、`rehearse`（假服务上空跑全流程、不花钱）、`run`（最多 10 次详情、0.75 元，写死在代码里；confirm=I-35、只在 main；git tag `cover-pilot-i35-run-claimed` 认领唯一一次；周一、周四 02:00–13:00 UTC 拒跑）。不加任何新密钥或环境变量，不写库，定时任务不变，产物只有计数。合并会让 Railway 重启 Jev 服务（服务代码没变），别在夜跑调 Jev 的时候合。**还没跑**：合并后先 `plan`、再 `rehearse`、再 `run`，结果填进 [docs/cover-pilot-2026-11-18.md](../cover-pilot-2026-11-18.md)「结果」，再开 TV 只改文档的 PR 更新 I-35。
 
 ---
 
 # Jev 移交下一位 · 2026-10-22
 
-先读 [Jev接手卡](docs/handoff-2026-10-22-next-owner.md) 与 [三仓执行书PR TV#215](https://github.com/TangVarie/truth-vault/pull/215)。本轮未改Jev实现；评论v0.6已上线、编译接口已在线，aw也已限制正则源长300字（148条对拍差异0）。aw#121已合并但生产部署待核，#117最终head fdeaa9f过审/CI、未合并。用户要求本轮交接给同事，已有生产授权与私有操作包见总执行书。下方10-21及更早段落是历史快照，与本节冲突时按本节。
+先读 [Jev接手卡](../handoff-2026-10-22-next-owner.md) 与 [三仓执行书PR TV#215](https://github.com/TangVarie/truth-vault/pull/215)。本轮未改Jev实现；评论v0.6已上线、编译接口已在线，aw也已限制正则源长300字（148条对拍差异0）。aw#121已合并但生产部署待核，#117最终head fdeaa9f过审/CI、未合并。用户要求本轮交接给同事，已有生产授权与私有操作包见总执行书。下方10-21及更早段落是历史快照，与本节冲突时按本节。
 
 ---
 
 # Jev 交接 · 2026-10-21（历史快照）
 
-快照 **2026-10-21 08:25 UTC**（上一位接手的 Claude 会话到这里停手，owner 换人接手）。三库总交接看 [truth-vault HANDOFF.md 最上面一节](https://github.com/TangVarie/truth-vault/blob/main/HANDOFF.md)，未完成清单看 [OPEN-ITEMS.md](https://github.com/TangVarie/truth-vault/blob/main/OPEN-ITEMS.md)。下面 10-15 那一版里**评论线的状态已过时**：D-112 10-16 owner 验收，C4 原样发布成 `comment_reader_v0.6`，写手评论工具和评论回填默认用它（`comment_reader_v0.4` 只剩内部 stdio 工具在用）；10-16 07:15 UTC 生产开关已开（J-01 已关）。所以下面写「C4 不推广」「生产评论关闭」「`comment_reader_v0.4` 生产默认」「待 owner 验收」的几处都以这里为准，现行口径看 [docs/comment-tools-rollout-2026-10-12.md](docs/comment-tools-rollout-2026-10-12.md) 开头。其余照旧有效。
+快照 **2026-10-21 08:25 UTC**（上一位接手的 Claude 会话到这里停手，owner 换人接手）。三库总交接看 [truth-vault HANDOFF.md 最上面一节](https://github.com/TangVarie/truth-vault/blob/main/HANDOFF.md)，未完成清单看 [OPEN-ITEMS.md](https://github.com/TangVarie/truth-vault/blob/main/OPEN-ITEMS.md)。下面 10-15 那一版里**评论线的状态已过时**：D-112 10-16 owner 验收，C4 原样发布成 `comment_reader_v0.6`，写手评论工具和评论回填默认用它（`comment_reader_v0.4` 只剩内部 stdio 工具在用）；10-16 07:15 UTC 生产开关已开（J-01 已关）。所以下面写「C4 不推广」「生产评论关闭」「`comment_reader_v0.4` 生产默认」「待 owner 验收」的几处都以这里为准，现行口径看 [docs/comment-tools-rollout-2026-10-12.md](../comment-tools-rollout-2026-10-12.md) 开头。其余照旧有效。
 
 ### 线上
 
@@ -67,7 +67,7 @@ TV 里没有飞书首图的 310 篇爆帖，封面能不能从发布链接经 Ti
 
 > **后来变了（2026-11-15 补）**：这一节是 2026-10-15 当晚的快照，结论「C4 不推广、生产评论关闭」**已经不是现状**。10-16 按 truth-vault DECISIONS D-112 换了判法（只用判得稳的四道题做门槛，另三道降为参考），新抽的 40 条先冻结人工参考再评估，按预注册判据通过，owner 验收，读者侧题库 `comment_reader_v0.6` 上线、评论工具随后开放；11-03 的 D-145 又调整了通过口径（写法底线由代码查，背书类型本身不再送复核，整组不再默认只许点名一条）。现状以 truth-vault 的 D-112、D-145 和本仓 README 的评论一节为准，下文只作当时的记录。
 
-> **评论线云端交接**：[完整中文交接和180条对照](docs/handoff/2026-10-15/README.md)，可直接在GitHub阅读；完整Excel和交接包已于2026-12-08删除，对照页里的品牌、人名等换成了项目代号和泛称，见该页说明。
+> **评论线云端交接**：[完整中文交接和180条对照](../handoff/2026-10-15/README.md)，可直接在GitHub阅读；完整Excel和交接包已于2026-12-08删除，对照页里的品牌、人名等换成了项目代号和泛称，见该页说明。
 
 > 评论线本轮最终核对：2026-10-15 20:28（北京时间）；C4不推广。其他生产快照仍按各段原时间，不表示一并重测。
 
@@ -77,9 +77,9 @@ TV 里没有飞书首图的 310 篇爆帖，封面能不能从发布链接经 Ti
 
 ## 当前可以直接接着做什么
 
-**本轮收尾结论：C4不推广。** 初次工程231项通过，审阅后242项通过，合成20条131/140；用户明确许可后真实旧40开发回归187/280、新40 AI参考225/280，80/80有效、0缺答。新40总分/语气/安排/背书边界未达事先诊断标准，按停止规则不追加候选或调低标准。纯虚构本地HTTP联真实Jev通过，不冒充生产验收；无shadow/primary写库，生产评论关闭。见[完整收尾与下一轮边界](docs/comment-line-closeout-2026-10-15.md)。下面C3记录原样保留。
+**本轮收尾结论：C4不推广。** 初次工程231项通过，审阅后242项通过，合成20条131/140；用户明确许可后真实旧40开发回归187/280、新40 AI参考225/280，80/80有效、0缺答。新40总分/语气/安排/背书边界未达事先诊断标准，按停止规则不追加候选或调低标准。纯虚构本地HTTP联真实Jev通过，不冒充生产验收；无shadow/primary写库，生产评论关闭。见[完整收尾与下一轮边界](../comment-line-closeout-2026-10-15.md)。下面C3记录原样保留。
 
-**40条人员复核已返回并核验，280格原判已另存为固定参考。** 与AI草稿92格不同，AI覆盖0格；来源为单人判断，保留题意边界差异，不称双人金标准。专用评估入口已完成、全量217项测试通过，真实输入离线预检0调用。已获此次明确许可并完成C3独立复验：172/280一致、137无歧义一致、69歧义、0缺答/无效；相对参考背书漏报0/28、误报4/12。不推广C3；下一步先统一分类边界，生产评论仍关闭。详见[本次返回报告](docs/comment-holdout-return-2026-10-15.md)。
+**40条人员复核已返回并核验，280格原判已另存为固定参考。** 与AI草稿92格不同，AI覆盖0格；来源为单人判断，保留题意边界差异，不称双人金标准。专用评估入口已完成、全量217项测试通过，真实输入离线预检0调用。已获此次明确许可并完成C3独立复验：172/280一致、137无歧义一致、69歧义、0缺答/无效；相对参考背书漏报0/28、误报4/12。不推广C3；下一步先统一分类边界，生产评论仍关闭。详见[本次返回报告](../comment-holdout-return-2026-10-15.md)。
 
 ## 实际改动与证据
 
@@ -99,7 +99,7 @@ TV 里没有飞书首图的 310 篇爆帖，封面能不能从发布链接经 Ti
 - `POST /comment_repair_plan_for`、`POST /judge_thread`已经实现并部署，默认关闭返回503。管理key或受限writer key可调用只读接口；额外write/published参数拒绝。deskcore已转发，HTTP和MCP工具存在不等于可对用户宣布评论通过。
 - 单条与整组沿用同一slot角色；正文与自动要点限同一600字片段。缺答、歧义、亲历背书/旁观推荐、运营“其他”等仍进复核。模型不验证亲历真假。
 - **纠正旧待办**：`config/data_policy.yaml`在10-08既有 [PR5](https://github.com/TangVarie/JevforCoentent/pull/5)已将OKMAN与OKMAN_phase1加入`rx_cleared`；本轮没新增该许可。未清出的Rx项目仍403；`project_layer_cleared`为空，项目层权限另算。本次只读健康检查没有重新实测鉴权后的policy回显。
-  - **勘误（2026-10-20）**：上一条「`project_layer_cleared`为空」是10-15的快照。10-20 owner拍板项目层对所有项目放行（原话「全部放行，一次到位」），`config/data_policy.yaml`现在是`project_layer_cleared: ["*"]`，见[docs/00 #7](docs/00-decisions.md)；处方药闸不变，没进`rx_cleared`的Rx项目照样403。本节其余10-15快照不动。
+  - **勘误（2026-10-20）**：上一条「`project_layer_cleared`为空」是10-15的快照。10-20 owner拍板项目层对所有项目放行（原话「全部放行，一次到位」），`config/data_policy.yaml`现在是`project_layer_cleared: ["*"]`，见[docs/00 #7](../00-decisions.md)；处方药闸不变，没进`rx_cleared`的Rx项目照样403。本节其余10-15快照不动。
 
 ## 参考数据与来源：不要合并成一个“已验收”状态
 
@@ -148,7 +148,7 @@ arranged定义及阈值未改；原A/B仅50/100一致，这题仍是普通读者
 
 ## 本地材料与摘要
 
-此前评估材料仅本地保存。2026-10-15 owner在知悉三仓公开后，明确许可本批完整Excel/交接包及同批对照材料公开归档，现见[云端交接与许可范围](docs/handoff/2026-10-15/README.md)。2026-12-08 owner 同意清理旧内容，完整Excel/交接包已从当前目录删除，对照页里的品牌、人名等换成了项目代号和泛称。以下为原工作区索引，接手优先用云端材料；凭据不入库，未来数据不自动继承此次许可。
+此前评估材料仅本地保存。2026-10-15 owner在知悉三仓公开后，明确许可本批完整Excel/交接包及同批对照材料公开归档，现见[云端交接与许可范围](../handoff/2026-10-15/README.md)。2026-12-08 owner 同意清理旧内容，完整Excel/交接包已从当前目录删除，对照页里的品牌、人名等换成了项目代号和泛称。以下为原工作区索引，接手优先用云端材料；凭据不入库，未来数据不自动继承此次许可。
 
 | 目录 | 内容 |
 | --- | --- |
@@ -183,6 +183,6 @@ curl -fsS https://judge-production-601c.up.railway.app/health
 gh run list --repo TangVarie/JevforCoentent --limit 10
 ```
 
-`TYPESAFE_API_KEY`或既有key-file机制只在运行环境使用，不写文档/源码/产物。完整有效checkpoint可无凭据重建报告；错误/无效要重试才会新调用，先核对授权与摘要。更细资料：[原参考评估](docs/comment-reference-evaluation-2026-10-13.md)、[候选与回退](docs/comment-reader-candidate-2026-10-13.md)、[HTTP和回填合同](docs/comment-tools-rollout-2026-10-12.md)。这些早期文档的阶段性“尚未标注”描述以本交接明确日期的状态为准。
+`TYPESAFE_API_KEY`或既有key-file机制只在运行环境使用，不写文档/源码/产物。完整有效checkpoint可无凭据重建报告；错误/无效要重试才会新调用，先核对授权与摘要。更细资料：[原参考评估](../comment-reference-evaluation-2026-10-13.md)、[候选与回退](../comment-reader-candidate-2026-10-13.md)、[HTTP和回填合同](../comment-tools-rollout-2026-10-12.md)。这些早期文档的阶段性“尚未标注”描述以本交接明确日期的状态为准。
 
 **C4审阅补丁说明：** 当前评估器v2已补原判独立摘要、20/40/40范围、调用前阈值类型/范围和全选项概率检查。初次v1批次未保存完整概率向量，仅作为历史诊断，不能追认严格v2验收；无追加模型调用。三组v2零调用预检与242项工程回归通过，见Jev收尾报告。
