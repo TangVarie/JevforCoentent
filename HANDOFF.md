@@ -8,6 +8,7 @@
 - **Railway 判定服务**：`/compile_rules`（把项目规则编成题和代码检查，写作台的规定页和 `check_rules` 都用它的编译结果）、`/judge_draft`、评论题。`/health` 要用带 `-601c` 的那个地址（不带的是另一个服务）；12-08 起 `/health` 按角色计请求数。
 - **12-08 起跑 jev-1.14.0**（#52，D-192 §5）：comment_reader_v0.7、题库和代码默认值跟着换。
 - **GitHub Actions**：外部语料（TikHub 搜索 → 打标，`external-corpus.yml`）、cover pilot。TikHub 账户和 linkcheck 共用；钥匙在 Actions secret，TV 里没有。
+- **Railway 设置只在服务设置里**（2026-12-10，S-27）：根目录 `railway.json` 已删，Railway 2027-01-01 起本来也不读它。抄本 `docs/railway-service-settings.json`（改它不部署）；改设置先在 Railway 改，再改抄本，读回核对。`tests/test_railway_watch_patterns.py` 读抄本、钉住仓里不再出现 Railway 配置文件。
 - 题库 `banks/vendor/` 是 TV 题库的原样副本，`SHA256SUMS` 钉住，12-08 重新 vendor 时加了来源核对（#47）；只能从 TV 整份重新 vendor。
 
 ## 手上的事（2026-12-09）

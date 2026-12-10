@@ -54,8 +54,9 @@ python3 scripts/external_corpus.py --dry-run   # 外部语料：先看这次要�
 ## 部署：哪些合并会重启线上服务（2026-12-02）
 
 Railway 从 main 部署 `judge` 服务，每次部署都会重启它；写作台存稿时等这个服务最多 8 秒（docs/00 #4），白天重启会打到写手。
-`railway.json` 的 `build.watchPatterns` 先全部包含（第一条 `**`；不写成 `/**`，因为不处理开头斜杠的比对方式下 `/**` 一个文件都匹配不上，那就成了改了代码不部署），再排除服务运行和构建都不读的路径：`docs/`、`tests/`、`.github/`、`scripts/`、`fixtures/`、`migrations/`，以及根目录的 `README.md`、`HANDOFF.md`。
-只动这些路径的合并不再部署、不再重启，所以线上那条部署对应的提交可以落后于 main 的最新提交；动到别的任何文件（`judge/`、`banks/`、`config/`、`requirements.txt`、`Procfile`、`railway.json`，以及这里没列的新路径）照旧部署。空提交也不再触发部署，要原样再部署一次就在 Railway 控制台手动点。
+**2026-12-10 起（S-27）**：Railway 2027-01-01 起不读仓里的 `railway.json`，根目录那份已删，设置只在 Railway 的 `judge` 服务设置里；抄本是 `docs/railway-service-settings.json`（改它不部署）。改设置先在 Railway 改，再改抄本，读回核对。下面说的 `railway.json` 都按「服务设置 + 抄本」读。
+服务设置里的 `build.watchPatterns` 先全部包含（第一条 `**`；不写成 `/**`，因为不处理开头斜杠的比对方式下 `/**` 一个文件都匹配不上，那就成了改了代码不部署），再排除服务运行和构建都不读的路径：`docs/`、`tests/`、`.github/`、`scripts/`、`fixtures/`、`migrations/`，以及根目录的 `README.md`、`HANDOFF.md`。
+只动这些路径的合并不再部署、不再重启，所以线上那条部署对应的提交可以落后于 main 的最新提交；动到别的任何文件（`judge/`、`banks/`、`config/`、`requirements.txt`、`Procfile`，以及这里没列的新路径）照旧部署。空提交也不再触发部署，要原样再部署一次就在 Railway 控制台手动点。
 
 - **改排除项之前**：只能排除服务不读的路径。服务从 `uvicorn judge.api:app` 起，读的是 `judge/`、`banks/`（含 `banks/vendor/tv_feature_bank.py`）和 `config/`；`judge/` 哪天 import 了 `scripts/` 下的模块，就把 `scripts/` 那两条拿掉。每个目录写两条（`!/docs/` 和 `!/docs/**`）：按 git 自己的 gitignore 规则，父目录还被 `**` 命中时里面的文件反选不回来，只写 `!/docs/**` 排除不掉；逐文件比对的实现两种写法结果一样，所以两条都写。`tests/test_railway_watch_patterns.py` 钉住：第一条是全包含、后面只有排除项、目录成对、排除项碰不到上面这几样。排除项写错或漏写，最坏是和以前一样每次合并都部署。
 - **上线后怎么验证**（三步都看到才算这份配置生效；前两步也可能是 Railway 判这次合并时还在用旧设置，证明不了全包含那条真的起作用）：
