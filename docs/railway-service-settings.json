@@ -1,0 +1,34 @@
+{
+  "_note": "这是 Railway 服务设置的抄本。Railway 不读它，线上以服务设置为准。改设置时先在 Railway 改（update-service 或网页后台），再改这里，然后用 get-service-config 读回核对。这份放在 docs/ 下，改它不会触发部署；不要改名成 railway.json 或 railway.toml。2026-12-10 读回（S-27）：judge 服务没指配置文件，构建、启动、健康检查、Watch Paths 都已在服务设置里，和删掉的根目录 railway.json 逐项一致。restartPolicyType 读回时不显示，ON_FAILURE 是 Railway 的默认值。tests/test_railway_watch_patterns.py 读这里的 watchPatterns。",
+  "judge": {
+    "build": {
+      "builder": "NIXPACKS",
+      "buildEnvironment": "V3",
+      "watchPatterns": [
+        "**",
+        "!/docs/",
+        "!/docs/**",
+        "!/tests/",
+        "!/tests/**",
+        "!/.github/",
+        "!/.github/**",
+        "!/scripts/",
+        "!/scripts/**",
+        "!/fixtures/",
+        "!/fixtures/**",
+        "!/migrations/",
+        "!/migrations/**",
+        "!/README.md",
+        "!/HANDOFF.md"
+      ]
+    },
+    "deploy": {
+      "startCommand": "uvicorn judge.api:app --host 0.0.0.0 --port ${PORT:-8080}",
+      "healthcheckPath": "/health",
+      "restartPolicyType": "ON_FAILURE",
+      "runtime": "V2",
+      "useLegacyStacker": false,
+      "ipv6EgressEnabled": false
+    }
+  }
+}
