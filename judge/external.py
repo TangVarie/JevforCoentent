@@ -835,7 +835,7 @@ class TikHubClient:
             if ticket.active:
                 ticket.mark_unknown()
             raise
-        if isinstance(data, dict) and is_explicit_free_payload(data, headers=resp_headers) and not _find_notes(data):
+        if is_explicit_free_payload(data, headers=resp_headers):
             ticket.release_free()
         else:
             ticket.confirm()
@@ -1552,7 +1552,10 @@ def reconcile_account_ledgers(
             delta_val = delta_spec.get("balance_delta", delta_spec.get("delta"))
             if delta_val is None:
                 raise ValueError(f"供应商 {prov} 的对账差值缺少 balance_delta 字段")
-            acct_cur = normalize_currency(delta_spec.get("currency") or (currencies[0] if len(currencies) == 1 else "USD"))
+            currency = str(delta_spec.get("currency") or "").strip()
+            if len(currencies) > 1 and not currency:
+                raise ValueError(f"供应商 {prov} 跨多币种（{currencies}）时，account_deltas 须显式指定 currency")
+            acct_cur = normalize_currency(currency or (currencies[0] if currencies else "USD"))
             d_start = str(delta_spec.get("window_start") or (min(w_starts) if w_starts else ""))
             d_end = str(delta_spec.get("window_end") or (max(w_ends) if w_ends else ""))
         else:

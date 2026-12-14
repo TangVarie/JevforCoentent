@@ -339,6 +339,11 @@ def test_mixed_currency_provider_runs_and_shared_account_reconciliation():
         "kept_items": 45,
     }
 
+    for spec in (2, {"balance_delta": 2}, {"balance_delta": 2, "currency": "   "}):
+        with pytest.raises(ValueError, match="currency"):
+            E.reconcile_account_ledgers(
+                [rep_usd, lc_daily_ledger], account_deltas={"tikhub": spec}, fx_cny_per_usd=7.2)
+
     # 3a) 未提供跨币种参考汇率时：原生 USD 与 CNY 分列，账户对账状态为 multi_currency_unconverted（绝不盲目相加）
     rec_unconv = E.reconcile_account_ledgers(
         [rep_usd, lc_daily_ledger, rep_cny],
@@ -456,3 +461,16 @@ def test_external_corpus_cli_exports_ledger_and_reconciles_offline(tmp_path, cap
     out_json = json.loads(recon_json_path.read_text(encoding="utf-8"))
     assert out_json["by_provider_account"]["tikhub"]["status"] == "reconciled"
     assert "已对齐" in out_md and "共享账户余额差只计一次" in out_md
+
+
+def test_explicit_waiver_with_notes_keeps_results_and_releases_budget(monkeypatch):
+    page = E.mock_search({"keyword": "示例", "page": 1})
+    monkeypatch.setattr(E.urllib.request, "urlopen", lambda req, timeout=60: _MockHTTPResp(
+        json.dumps(page).encode(), {"X-TikHub-Charged": "false"}))
+    budget = E.Budget(limit_usd=0.01, price_per_call=0.01)
+    client = E.TikHubClient(api_key=SYNTH_KEY, budget=budget, rps=1e20)
+    for _ in range(2):
+        notes, _ = client.search("示例", 1, "general", None)
+        assert len(notes) == 20
+        assert budget.reserved == budget.confirmed_spend == 0
+    assert budget.explicit_free == budget.attempts == 2
