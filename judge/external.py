@@ -1500,6 +1500,28 @@ def reconcile_account_ledgers(
         out["confirmed_spend"] = _from_minor(b["_confirmed_minor"])
         return out
 
+    def _parse_window_ts(raw: str, *, is_end: bool = False) -> Optional[datetime]:
+        txt = (raw or "").strip()
+        if not txt:
+            return None
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", txt):
+            return datetime.fromisoformat(
+                f"{txt}T23:59:59.999999+00:00" if is_end else f"{txt}T00:00:00+00:00"
+            )
+        norm = txt[:-1] + "+00:00" if txt.endswith(("Z", "z")) else re.sub(r"([+-]\d{2})$", r"\1:00", txt)
+        try:
+            dt = datetime.fromisoformat(norm)
+        except ValueError as exc:
+            raise ValueError(f"无法解析对账时间窗时间戳：{raw!r}") from exc
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
+    for r in normalized_rows:
+        if r["window_start"] and r["window_end"]:
+            rs = _parse_window_ts(r["window_start"], is_end=False)
+            re_ = _parse_window_ts(r["window_end"], is_end=True)
+            if rs is not None and re_ is not None and rs > re_:
+                raise ValueError(f"服务 {r['service']} 的对账时间窗起止倒置：{r['window_start']} > {r['window_end']}")
+
     prov_cur_list = [_finalize_bucket(by_prov_cur[k]) for k in sorted(by_prov_cur)]
     cur_map = {k: _finalize_bucket(by_cur[k]) for k in sorted(by_cur)}
 
@@ -1548,13 +1570,20 @@ def reconcile_account_ledgers(
             }
             continue
 
+        raw_d_start = ""
+        raw_d_end = ""
         if isinstance(delta_spec, Mapping):
             delta_val = delta_spec.get("balance_delta", delta_spec.get("delta"))
             if delta_val is None:
                 raise ValueError(f"供应商 {prov} 的对账差值缺少 balance_delta 字段")
-            acct_cur = normalize_currency(delta_spec.get("currency") or (currencies[0] if len(currencies) == 1 else "USD"))
-            d_start = str(delta_spec.get("window_start") or (min(w_starts) if w_starts else ""))
-            d_end = str(delta_spec.get("window_end") or (max(w_ends) if w_ends else ""))
+            raw_cur = delta_spec.get("currency")
+            if (raw_cur is None or not str(raw_cur).strip()) and len(currencies) > 1:
+                raise ValueError(f"供应商 {prov} 跨多币种（{currencies}）时，account_deltas 须显式指定 currency")
+            acct_cur = normalize_currency(raw_cur or (currencies[0] if len(currencies) == 1 else "USD"))
+            raw_d_start = str(delta_spec.get("window_start") or "").strip()
+            raw_d_end = str(delta_spec.get("window_end") or "").strip()
+            d_start = raw_d_start
+            d_end = raw_d_end
         else:
             if len(currencies) > 1:
                 raise ValueError(f"供应商 {prov} 跨多币种（{currencies}）时，account_deltas 须显式指定 currency")
@@ -1563,11 +1592,50 @@ def reconcile_account_ledgers(
             d_start = min(w_starts) if w_starts else ""
             d_end = max(w_ends) if w_ends else ""
 
+        has_explicit_delta_window = bool(raw_d_start or raw_d_end)
+        d_start_dt = _parse_window_ts(raw_d_start, is_end=False) if raw_d_start else None
+        d_end_dt = _parse_window_ts(raw_d_end, is_end=True) if raw_d_end else None
+        if d_start_dt is not None and d_end_dt is not None and d_start_dt > d_end_dt:
+            raise ValueError(f"供应商 {prov} 的账户对账时间窗起止倒置：{raw_d_start} > {raw_d_end}")
+
+        in_window_rows: list[dict[str, Any]] = []
+        out_of_window_n = 0
+        partial_overlap_n = 0
+        unwindowed_n = 0
+        if has_explicit_delta_window:
+            for r in rows_p:
+                if not r["window_start"] or not r["window_end"]:
+                    unwindowed_n += 1
+                    continue
+                rs = _parse_window_ts(r["window_start"], is_end=False)
+                re_ = _parse_window_ts(r["window_end"], is_end=True)
+                assert rs is not None and re_ is not None
+                if (d_end_dt is not None and rs > d_end_dt) or (d_start_dt is not None and re_ < d_start_dt):
+                    out_of_window_n += 1
+                elif (d_start_dt is not None and rs < d_start_dt) or (d_end_dt is not None and re_ > d_end_dt):
+                    partial_overlap_n += 1
+                else:
+                    in_window_rows.append(r)
+            in_w_starts = [r["window_start"] for r in in_window_rows if r["window_start"]]
+            in_w_ends = [r["window_end"] for r in in_window_rows if r["window_end"]]
+            if not d_start:
+                d_start = min(in_w_starts) if in_w_starts else ""
+            if not d_end:
+                d_end = max(in_w_ends) if in_w_ends else d_start
+        else:
+            in_window_rows = list(rows_p)
+
+        window_mismatch = (out_of_window_n + partial_overlap_n + unwindowed_n) > 0
+        scoped_attempts = sum(r["attempts"] for r in in_window_rows)
+        scoped_free = sum(r["explicit_free"] for r in in_window_rows)
+        scoped_unknown_calls = sum(r["unknown_pending"] for r in in_window_rows)
+        scoped_kept = sum(r["kept_items"] for r in in_window_rows)
+
         delta_minor = _to_minor(delta_val)
         conv_confirmed = 0
         conv_unknown = 0
         convertible = True
-        for r in rows_p:
+        for r in in_window_rows:
             c_m = _convert_minor(r["_confirmed_minor"], r["currency"], acct_cur, fx_cny_per_usd)
             u_m = _convert_minor(r["_unknown_minor"], r["currency"], acct_cur, fx_cny_per_usd)
             if c_m is None or u_m is None:
@@ -1575,6 +1643,11 @@ def reconcile_account_ledgers(
                 break
             conv_confirmed += c_m
             conv_unknown += u_m
+        if convertible and window_mismatch:
+            for r in rows_p:
+                if _convert_minor(r["_confirmed_minor"], r["currency"], acct_cur, fx_cny_per_usd) is None:
+                    convertible = False
+                    break
 
         if not convertible:
             by_provider_account[prov] = {
@@ -1583,10 +1656,14 @@ def reconcile_account_ledgers(
                 "native_currencies": currencies,
                 "window_start": d_start,
                 "window_end": d_end,
-                "attempts": total_attempts,
-                "explicit_free": total_free,
-                "unknown_pending": total_unknown_calls,
-                "kept_items": total_kept,
+                "window_mismatch": window_mismatch,
+                "excluded_out_of_window_entries": out_of_window_n,
+                "partial_overlap_entries": partial_overlap_n,
+                "unwindowed_entries": unwindowed_n,
+                "attempts": scoped_attempts if has_explicit_delta_window else total_attempts,
+                "explicit_free": scoped_free if has_explicit_delta_window else total_free,
+                "unknown_pending": scoped_unknown_calls if has_explicit_delta_window else total_unknown_calls,
+                "kept_items": scoped_kept if has_explicit_delta_window else total_kept,
                 "account_balance_delta": _from_minor(delta_minor),
                 "account_currency": acct_cur,
                 "delta_counted_once": True,
@@ -1599,9 +1676,11 @@ def reconcile_account_ledgers(
 
         unattributed_minor = delta_minor - conv_confirmed
         unattributed_val = round(unattributed_minor / _MINOR_SCALE, 6)
-        if total_unknown_calls == 0 and unattributed_minor == 0:
+        if window_mismatch:
+            status = "window_mismatch"
+        elif scoped_unknown_calls == 0 and unattributed_minor == 0:
             status = "reconciled"
-        elif total_unknown_calls > 0 and 0 <= unattributed_minor <= conv_unknown:
+        elif scoped_unknown_calls > 0 and 0 <= unattributed_minor <= conv_unknown:
             status = "pending_verification"
         else:
             status = "unattributed_delta"
@@ -1612,10 +1691,14 @@ def reconcile_account_ledgers(
             "native_currencies": currencies,
             "window_start": d_start,
             "window_end": d_end,
-            "attempts": total_attempts,
-            "explicit_free": total_free,
-            "unknown_pending": total_unknown_calls,
-            "kept_items": total_kept,
+            "window_mismatch": window_mismatch,
+            "excluded_out_of_window_entries": out_of_window_n,
+            "partial_overlap_entries": partial_overlap_n,
+            "unwindowed_entries": unwindowed_n,
+            "attempts": scoped_attempts if has_explicit_delta_window else total_attempts,
+            "explicit_free": scoped_free if has_explicit_delta_window else total_free,
+            "unknown_pending": scoped_unknown_calls if has_explicit_delta_window else total_unknown_calls,
+            "kept_items": scoped_kept if has_explicit_delta_window else total_kept,
             "account_balance_delta": _from_minor(delta_minor),
             "account_currency": acct_cur,
             "delta_counted_once": True,
@@ -1643,6 +1726,7 @@ _RECON_STATUS_LABELS = {
     "reconciled": "已对齐",
     "pending_verification": "待核（含结果未知请求）",
     "unattributed_delta": "存在未归因/跨服务差额（待核）",
+    "window_mismatch": "时间窗不匹配或部分重叠（待核）",
     "multi_currency_unconverted": "多币种未提供折算汇率（分币种独立列示）",
     "no_account_delta": "仅服务分表（未提供账户余额差）",
 }

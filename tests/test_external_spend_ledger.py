@@ -456,3 +456,82 @@ def test_external_corpus_cli_exports_ledger_and_reconciles_offline(tmp_path, cap
     out_json = json.loads(recon_json_path.read_text(encoding="utf-8"))
     assert out_json["by_provider_account"]["tikhub"]["status"] == "reconciled"
     assert "已对齐" in out_md and "共享账户余额差只计一次" in out_md
+
+
+def test_reconciliation_validates_delta_windows_and_mixed_currency_mapping_currency():
+    """验证账户余额差时间窗与服务账本时间窗不匹配/部分重叠时绝不误判 reconciled，且跨币种字典形式差值必须显式带 currency。"""
+    dec1_ledger = {
+        "service": "jev.external_corpus",
+        "provider": "tikhub",
+        "currency": "USD",
+        "window_start": "2026-12-01T01:00:00+00:00",
+        "window_end": "2026-12-01T01:15:00+00:00",
+        "attempts": 10,
+        "reserved": 0.10,
+        "explicit_free": 0,
+        "unknown_pending": 0,
+        "confirmed_spend": 0.10,
+        "kept_items": 4,
+    }
+    # 1) 12 月 1 日账本 ($0.10) 对 12 月 2 日账户差值 ($0.10)：金额巧合相同但时间窗完全错位 → window_mismatch
+    rec_disjoint = E.reconcile_account_ledgers(
+        [dec1_ledger],
+        account_deltas={
+            "tikhub": {
+                "balance_delta": 0.10,
+                "currency": "USD",
+                "window_start": "2026-12-02T00:00:00+00:00",
+                "window_end": "2026-12-02T23:59:59+00:00",
+            }
+        },
+    )
+    acct_disjoint = rec_disjoint["by_provider_account"]["tikhub"]
+    assert acct_disjoint["status"] == "window_mismatch"
+    assert acct_disjoint["window_mismatch"] is True
+    assert acct_disjoint["excluded_out_of_window_entries"] == 1
+    assert acct_disjoint["attributed_confirmed_spend"] == 0.0
+    assert acct_disjoint["unattributed_delta"] == 0.10
+    assert "时间窗不匹配" in E.render_reconciliation_report(rec_disjoint)
+
+    # 2) 账本时间窗跨出账户差值时间窗（部分重叠）→ window_mismatch
+    partial_ledger = dict(
+        dec1_ledger,
+        window_start="2026-12-01T23:50:00+00:00",
+        window_end="2026-12-02T00:10:00+00:00",
+    )
+    rec_partial = E.reconcile_account_ledgers(
+        [partial_ledger],
+        account_deltas={
+            "tikhub": {
+                "balance_delta": 0.10,
+                "currency": "USD",
+                "window_start": "2026-12-02",
+                "window_end": "2026-12-02",
+            }
+        },
+    )
+    assert rec_partial["by_provider_account"]["tikhub"]["status"] == "window_mismatch"
+    assert rec_partial["by_provider_account"]["tikhub"]["partial_overlap_entries"] == 1
+
+    # 3) 跨币种（USD + CNY）时，字典形式的 account_deltas 省略 currency 必须报错（拒绝静默当成 USD）
+    cny_ledger = {
+        "service": "linkcheck.search_daily",
+        "provider": "tikhub",
+        "currency": "CNY",
+        "window_start": "2026-12-01T01:00:00+00:00",
+        "window_end": "2026-12-01T01:15:00+00:00",
+        "attempts": 100,
+        "reserved": 7.20,
+        "explicit_free": 0,
+        "unknown_pending": 0,
+        "confirmed_spend": 7.20,
+        "kept_items": 20,
+    }
+    usd_1 = dict(dec1_ledger, reserved=1.0, confirmed_spend=1.0)
+    with pytest.raises(ValueError, match="须显式指定 currency"):
+        E.reconcile_account_ledgers(
+            [usd_1, cny_ledger],
+            account_deltas={"tikhub": {"balance_delta": 2.0}},
+            fx_cny_per_usd=7.2,
+        )
+
