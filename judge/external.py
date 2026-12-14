@@ -808,6 +808,7 @@ class TikHubClient:
             ticket.abort_unsent()
             raise
         self._last = time.time()
+        resp_headers = None
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 resp_headers = getattr(r, "headers", None)
@@ -832,10 +833,20 @@ class TikHubClient:
                 excerpt = ""
             raise TikHubHTTPError(exc.code, excerpt, charge_state=charge_state) from None
         except BaseException:
+            # 2xx 读取或解码失败时，响应头仍可能有供应商明确给出的计费结果。
             if ticket.active:
-                ticket.mark_unknown()
+                if is_explicit_free_payload(None, headers=resp_headers):
+                    ticket.release_free()
+                elif is_explicit_charged_payload(None, headers=resp_headers):
+                    ticket.confirm()
+                else:
+                    ticket.mark_unknown()
             raise
-        if is_explicit_free_payload(data, headers=resp_headers):
+        if is_explicit_free_payload(None, headers=resp_headers):
+            ticket.release_free()
+        elif is_explicit_charged_payload(None, headers=resp_headers):
+            ticket.confirm()
+        elif is_explicit_free_payload(data):
             ticket.release_free()
         else:
             ticket.confirm()

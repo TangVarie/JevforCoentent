@@ -474,3 +474,24 @@ def test_explicit_waiver_with_notes_keeps_results_and_releases_budget(monkeypatc
         assert len(notes) == 20
         assert budget.reserved == budget.confirmed_spend == 0
     assert budget.explicit_free == budget.attempts == 2
+
+
+@pytest.mark.parametrize("failure", ["decode", "read"])
+@pytest.mark.parametrize("charged", [False, True, None])
+def test_response_failure_uses_explicit_billing_headers(monkeypatch, failure, charged):
+    class Broken(_MockHTTPResp):
+        def read(self, *args):
+            if failure == "read":
+                raise OSError("interrupted")
+            return super().read(*args)
+
+    headers = {} if charged is None else {"X-TikHub-Charged": str(charged).lower()}
+    monkeypatch.setattr(E.urllib.request, "urlopen", lambda req, timeout=60: Broken(b"{", headers))
+    budget = E.Budget(limit_usd=0.01, price_per_call=0.01)
+    client = E.TikHubClient(api_key=SYNTH_KEY, budget=budget, rps=1e20)
+    with pytest.raises(OSError if failure == "read" else json.JSONDecodeError):
+        client.search("示例", 1, "general", None)
+    assert budget.explicit_free == int(charged is False)
+    assert budget.confirmed_calls == int(charged is True)
+    assert budget.unknown_pending == int(charged is None)
+    assert budget.reserved == (0.0 if charged is False else 0.01)
