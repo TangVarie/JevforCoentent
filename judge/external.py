@@ -15,14 +15,16 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Iterable, Mapping, Optional
 
 from .banks import INVALID_MISSING, INVALID_OUT_OF_VOCAB, Bank
 from .core import judge_note, judge_state, ledger_rows
@@ -89,8 +91,9 @@ class TikHubHTTPError(RuntimeError):
     """TikHub 回了非 2xx。消息里带返回体的 code / message 摘要（脱敏、截短），不带 URL、请求头和返回里别的字段。
     11-26 外部语料 64 次搜索全是「HTTP Error 400: Bad Request」，光看状态码分不清是参数、上游失败还是账户问题。"""
 
-    def __init__(self, status: int, excerpt: str = ""):
+    def __init__(self, status: int, excerpt: str = "", *, charge_state: str = "unknown_pending"):
         self.status = status
+        self.charge_state = charge_state
         super().__init__(f"HTTP {status}" + (f"：{excerpt}" if excerpt else ""))
 
 
@@ -104,20 +107,399 @@ def _incomplete(items: dict, qids: Optional[tuple] = None) -> list:
                   if (qids is None or q in qids) and (it or {}).get("invalid_reason") in JEV_INCOMPLETE)
 
 
-@dataclass
+# ── 定点金额、币种与预留账本（Task F）────────────────────────────────────
+
+_MINOR_SCALE = 1_000_000_000   # 1 货币单位 = 10^9 最小定点单位（精确覆盖 $0.01、¥0.072、¥0.0072 等，消除浮点累加漂移）
+_CURRENCY_ALIASES = {
+    "USD": "USD",
+    "$": "USD",
+    "美元": "USD",
+    "CNY": "CNY",
+    "RMB": "CNY",
+    "¥": "CNY",
+    "￥": "CNY",
+    "元": "CNY",
+    "人民币": "CNY",
+}
+_ISO_CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
+
+
+def normalize_currency(currency: Any = None) -> str:
+    """将币种规范化为 3 位大写代码（默认 USD；支持 RMB/元 → CNY、美元/$ → USD）。"""
+    if currency is None:
+        return "USD"
+    raw = str(currency).strip()
+    if not raw:
+        return "USD"
+    mapped = _CURRENCY_ALIASES.get(raw) or _CURRENCY_ALIASES.get(raw.upper())
+    if mapped:
+        return mapped
+    upper = raw.upper()
+    if _ISO_CURRENCY_RE.fullmatch(upper):
+        return upper
+    raise ValueError(f"不支持的币种：{currency!r}")
+
+
+def _currency_label(currency: str) -> str:
+    cur = normalize_currency(currency)
+    if cur == "USD":
+        return "美元"
+    if cur == "CNY":
+        return "元"
+    return cur
+
+
+def _to_minor(value: Any, *, is_charge: bool = False) -> int:
+    """将金额转为非负整数定点单位（10^-9）。"""
+    if value is None:
+        return 0
+    if isinstance(value, bool):
+        raise ValueError("金额不能为布尔值")
+    if isinstance(value, Decimal):
+        dec = value
+    elif isinstance(value, int):
+        if value < 0:
+            raise ValueError("金额不能为负数")
+        return value * _MINOR_SCALE
+    else:
+        num = float(value)
+        if num != num or num == float("inf") or num == float("-inf"):
+            raise ValueError(f"非法金额：{value!r}")
+        if num < 0:
+            raise ValueError("金额不能为负数")
+        if num == 0.0:
+            return 0
+        dec = Decimal(f"{num:.12f}")
+    if dec < 0:
+        raise ValueError("金额不能为负数")
+    if dec == 0:
+        return 0
+    units = int((dec * _MINOR_SCALE).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    if is_charge and units == 0:
+        return 1
+    return units
+
+
+def _from_minor(minor: int) -> float:
+    return 0.0 if minor <= 0 else round(minor / _MINOR_SCALE, 6)
+
+
+# 仅在供应商响应信封（顶层或 detail 的 message / message_zh / msg）中识别明确免单或明确扣费声明；
+# 绝不检索 params 回显或笔记标题/正文，避免用户输入词包含「不扣费」误触发释放。
+FREE_WAIVER_PHRASES = (
+    "will not be charged",
+    "not be charged",
+    "won't be charged",
+    "not incur a charge",
+    "will not incur a charge",
+    "no charge",
+    "free of charge",
+    "charge waived",
+    "不会被扣费",
+    "不会扣费",
+    "不扣费",
+    "不会计费",
+    "不计费",
+    "本次免单",
+    "免单",
+)
+
+EXPLICIT_CHARGE_PHRASES = (
+    "will incur a charge",
+    "incur a charge",
+    "will be charged",
+    "has been charged",
+    "本次请求将计费",
+    "本次请求已计费",
+    "已扣费",
+    "已计费",
+)
+
+
+def _envelope_messages(payload: Any) -> list[str]:
+    """提取供应商 JSON 信封层（顶层及 detail）的状态说明文本，忽略业务数据与参数回显。"""
+    if not isinstance(payload, dict):
+        return []
+    texts: list[str] = []
+    for k in ("message", "message_zh", "msg"):
+        v = payload.get(k)
+        if isinstance(v, str) and v.strip():
+            texts.append(v.strip())
+    detail = payload.get("detail")
+    if isinstance(detail, str) and detail.strip():
+        texts.append(detail.strip())
+    elif isinstance(detail, dict):
+        for k in ("message", "message_zh", "msg"):
+            v = detail.get(k)
+            if isinstance(v, str) and v.strip():
+                texts.append(v.strip())
+    return texts
+
+
+def is_explicit_free_payload(payload: Any, headers: Optional[Mapping[str, Any]] = None) -> bool:
+    """供应商是否在响应头或 JSON 错误信封中明确声明本次请求免单。"""
+    if headers:
+        for hk, hv in headers.items():
+            if str(hk).lower() in ("x-tikhub-charged", "x-billing-charged", "x-charged"):
+                if str(hv).strip().lower() in ("0", "false", "no", "free", "waived"):
+                    return True
+    said = " ".join(_envelope_messages(payload)).lower()
+    return bool(said) and any(p in said for p in FREE_WAIVER_PHRASES)
+
+
+def is_explicit_charged_payload(payload: Any, headers: Optional[Mapping[str, Any]] = None) -> bool:
+    """供应商是否在响应头或 JSON 信封中明确声明本次请求已计费（先排除免单声明）。"""
+    if is_explicit_free_payload(payload, headers):
+        return False
+    if headers:
+        for hk, hv in headers.items():
+            if str(hk).lower() in ("x-tikhub-charged", "x-billing-charged", "x-charged"):
+                if str(hv).strip().lower() in ("1", "true", "yes", "charged"):
+                    return True
+    said = " ".join(_envelope_messages(payload)).lower()
+    return bool(said) and any(p in said for p in EXPLICIT_CHARGE_PHRASES)
+
+
+def classify_http_error_charge(status: int, body: bytes, headers: Optional[Mapping[str, Any]] = None) -> str:
+    """对非 2xx HTTP 错误响应归类费用状态：explicit_free / confirmed / unknown_pending。
+
+    · 信封或响应头明确声明免单 → explicit_free（释放预留，实扣 0）；
+    · 信封或响应头明确声明已计费 → confirmed（转入供应商确认实扣）；
+    · 其余无明确免单声明的错误（空体、非 JSON 网关页、截断体、未声明是否扣费的 4xx/5xx）
+      → unknown_pending（保留预留额度，标记待核，绝不乐观当免单、也不冒充确认实扣）。
+    """
+    _ = status
+    if is_explicit_free_payload(None, headers):
+        return "explicit_free"
+    if is_explicit_charged_payload(None, headers):
+        return "confirmed"
+    if not body:
+        return "unknown_pending"
+    try:
+        payload = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return "unknown_pending"
+    if is_explicit_free_payload(payload, headers):
+        return "explicit_free"
+    if is_explicit_charged_payload(payload, headers):
+        return "confirmed"
+    return "unknown_pending"
+
+
+class AttemptTicket:
+    """单次可能收费出站请求的原子预留凭证（线程安全、单向幂等结算）。"""
+
+    __slots__ = ("_budget", "token_id", "calls", "minor_amount", "_state")
+
+    def __init__(self, budget: "Budget", token_id: int, calls: int, minor_amount: int) -> None:
+        self._budget = budget
+        self.token_id = token_id
+        self.calls = calls
+        self.minor_amount = minor_amount
+        self._state = "reserved"
+
+    @property
+    def state(self) -> str:
+        return self._state
+
+    @property
+    def active(self) -> bool:
+        return self._state == "reserved"
+
+    @property
+    def amount(self) -> float:
+        return _from_minor(self.minor_amount)
+
+    def confirm(self) -> bool:
+        """供应商确认实扣：预留转为 confirmed_spend。"""
+        return self._budget._settle_ticket(self, "confirmed")
+
+    def release_free(self) -> bool:
+        """供应商明确免单：保留尝试次数，释放预留金额（不计实扣、也不冒充历史节省）。"""
+        return self._budget._settle_ticket(self, "explicit_free")
+
+    def mark_unknown(self) -> bool:
+        """结果未知（超时 / 连接中断 / 无免单声明的错误）：保留预留防越界，单列 unknown_pending 待核。"""
+        return self._budget._settle_ticket(self, "unknown_pending")
+
+    def abort_unsent(self) -> bool:
+        """请求尚未发往网络前本地取消：回退尝试次数与预留。"""
+        return self._budget._settle_ticket(self, "aborted")
+
+
 class Budget:
-    limit_usd: float
-    price_per_call: float = 0.01
-    calls: int = 0
+    """单轮外部请求预留与分项对账账本（定点运算，保持 limit_usd / calls / spent / charge 向后兼容）。"""
+
+    def __init__(
+        self,
+        limit_usd: float,
+        price_per_call: float = 0.01,
+        calls: int = 0,
+        *,
+        currency: str = "USD",
+    ) -> None:
+        self.limit_usd = float(limit_usd)
+        self.price_per_call = float(price_per_call)
+        self._currency = normalize_currency(currency)
+        self._limit_minor = _to_minor(self.limit_usd)
+        self._price_minor = _to_minor(self.price_per_call, is_charge=self.price_per_call > 0)
+        self._lock = threading.Lock()
+        self._next_token = 0
+        init_calls = max(0, int(calls))
+        init_minor = init_calls * self._price_minor
+        self._attempts = init_calls
+        self._in_flight_calls = 0
+        self._in_flight_minor = 0
+        self._explicit_free_calls = 0
+        self._explicit_free_minor = 0
+        self._unknown_calls = 0
+        self._unknown_minor = 0
+        self._confirmed_calls = init_calls
+        self._confirmed_minor = init_minor
+        self._gross_reserved_minor = init_minor
+
+    @classmethod
+    def from_config(cls, cfg: Mapping[str, Any]) -> "Budget":
+        cur = normalize_currency(cfg.get("currency"))
+        if "budget_per_run" in cfg and cfg["budget_per_run"] is not None:
+            limit = float(cfg["budget_per_run"])
+        elif cur == "CNY" and cfg.get("budget_cny_per_run") is not None:
+            limit = float(cfg["budget_cny_per_run"])
+        else:
+            limit = float(cfg.get("budget_usd_per_run", 1.0))
+        if "price_per_call" in cfg and cfg["price_per_call"] is not None:
+            price = float(cfg["price_per_call"])
+        elif cur == "CNY" and cfg.get("price_per_call_cny") is not None:
+            price = float(cfg["price_per_call_cny"])
+        else:
+            price = float(cfg.get("price_per_call_usd", 0.01))
+        return cls(limit_usd=limit, price_per_call=price, currency=cur)
+
+    def _held_minor_unlocked(self) -> int:
+        return self._in_flight_minor + self._confirmed_minor + self._unknown_minor
+
+    @property
+    def currency(self) -> str:
+        return self._currency
+
+    @property
+    def limit(self) -> float:
+        return self.limit_usd
+
+    @property
+    def attempts(self) -> int:
+        return self._attempts
+
+    @property
+    def calls(self) -> int:
+        return self._attempts
+
+    @calls.setter
+    def calls(self, value: int) -> None:
+        with self._lock:
+            n = max(0, int(value))
+            self._attempts = n
+            self._in_flight_calls = 0
+            self._in_flight_minor = 0
+            self._explicit_free_calls = 0
+            self._explicit_free_minor = 0
+            self._unknown_calls = 0
+            self._unknown_minor = 0
+            self._confirmed_calls = n
+            self._confirmed_minor = n * self._price_minor
+            self._gross_reserved_minor = self._confirmed_minor
+
+    @property
+    def reserved(self) -> float:
+        with self._lock:
+            return _from_minor(self._held_minor_unlocked())
+
+    @property
+    def reserved_calls(self) -> int:
+        with self._lock:
+            return self._in_flight_calls + self._confirmed_calls + self._unknown_calls
+
+    @property
+    def gross_reserved(self) -> float:
+        return _from_minor(self._gross_reserved_minor)
+
+    @property
+    def explicit_free(self) -> int:
+        return self._explicit_free_calls
+
+    @property
+    def explicit_free_released(self) -> float:
+        return _from_minor(self._explicit_free_minor)
+
+    @property
+    def unknown_pending(self) -> int:
+        return self._unknown_calls
+
+    @property
+    def unknown_pending_spend(self) -> float:
+        return _from_minor(self._unknown_minor)
+
+    @property
+    def confirmed_calls(self) -> int:
+        return self._confirmed_calls
+
+    @property
+    def confirmed_spend(self) -> float:
+        return _from_minor(self._confirmed_minor)
 
     @property
     def spent(self) -> float:
-        return round(self.calls * self.price_per_call, 4)
+        """向后兼容字段：严格等于供应商确认实扣（confirmed_spend），绝不把明确免单或结果未知算作已确认花费。"""
+        return self.confirmed_spend
+
+    def can_afford(self, n: int = 1) -> bool:
+        if n <= 0:
+            return True
+        with self._lock:
+            return self._held_minor_unlocked() + n * self._price_minor <= self._limit_minor
+
+    def reserve(self, n: int = 1) -> AttemptTicket:
+        if n < 0:
+            raise ValueError("预留次数不能为负数")
+        with self._lock:
+            charge_minor = n * self._price_minor
+            if self._held_minor_unlocked() + charge_minor > self._limit_minor:
+                label = _currency_label(self._currency)
+                raise BudgetExceeded(f"预算 {self.limit_usd} {label}用完（已 {self._attempts} 次，预留 {self._held_minor_unlocked() / _MINOR_SCALE:.4g} {label}）")
+            self._next_token += 1
+            self._attempts += n
+            self._in_flight_calls += n
+            self._in_flight_minor += charge_minor
+            self._gross_reserved_minor += charge_minor
+            return AttemptTicket(self, self._next_token, n, charge_minor)
+
+    def _settle_ticket(self, ticket: AttemptTicket, target: str) -> bool:
+        with self._lock:
+            if ticket._budget is not self or ticket._state != "reserved":
+                return False
+            ticket._state = target
+            self._in_flight_calls -= ticket.calls
+            self._in_flight_minor -= ticket.minor_amount
+            if target == "confirmed":
+                self._confirmed_calls += ticket.calls
+                self._confirmed_minor += ticket.minor_amount
+            elif target == "explicit_free":
+                self._explicit_free_calls += ticket.calls
+                self._explicit_free_minor += ticket.minor_amount
+            elif target == "unknown_pending":
+                self._unknown_calls += ticket.calls
+                self._unknown_minor += ticket.minor_amount
+            elif target == "aborted":
+                self._attempts -= ticket.calls
+                self._gross_reserved_minor -= ticket.minor_amount
+            else:
+                raise ValueError(f"未知结算状态：{target!r}")
+            return True
 
     def charge(self, n: int = 1) -> None:
-        if (self.calls + n) * self.price_per_call > self.limit_usd + 1e-9:
-            raise BudgetExceeded(f"预算 {self.limit_usd} 美元用完（已 {self.calls} 次）")
-        self.calls += n
+        """向后兼容的一步式扣费接口（等价于预留后立即确认实扣）。"""
+        ticket = self.reserve(n)
+        ticket.confirm()
 
 
 # ── 供应商 ──────────────────────────────────────────────────────────────
@@ -411,29 +793,53 @@ class TikHubClient:
             raise RuntimeError("没有 TIKHUB_API_KEY")
 
     def _get(self, path: str, params: dict) -> dict:
-        self.budget.charge(1)
+        ticket = self.budget.reserve(1)
         if self.mock:
+            ticket.confirm()
             return mock_search(params) if "search" in path else mock_detail(params)
-        wait = self.min_interval - (time.time() - self._last)
-        if wait > 0:
-            time.sleep(wait)
-        url = f"{TIKHUB_BASE}{path}?{urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})}"
-        # TikHub 前面的 Cloudflare 按 UA 封 Python-urllib（Error 1010，403），必须自带 UA
-        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {self.api_key}", "Accept": "application/json", "User-Agent": USER_AGENT})
+        try:
+            wait = self.min_interval - (time.time() - self._last)
+            if wait > 0:
+                time.sleep(wait)
+            url = f"{TIKHUB_BASE}{path}?{urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})}"
+            # TikHub 前面的 Cloudflare 按 UA 封 Python-urllib（Error 1010，403），必须自带 UA
+            req = urllib.request.Request(url, headers={"Authorization": f"Bearer {self.api_key}", "Accept": "application/json", "User-Agent": USER_AGENT})
+        except BaseException:
+            ticket.abort_unsent()
+            raise
         self._last = time.time()
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
-                return json.loads(r.read().decode("utf-8"))
+                resp_headers = getattr(r, "headers", None)
+                raw_bytes = r.read()
+            data = json.loads(raw_bytes.decode("utf-8"))
         except urllib.error.HTTPError as exc:
             try:
                 body = exc.read(_ERR_BODY_READ) if exc.fp is not None else b""
             except Exception:  # noqa: BLE001 — 读不到返回体就只报状态码
                 body = b""
+            err_headers = getattr(exc, "headers", None) or getattr(exc, "hdrs", None)
+            charge_state = classify_http_error_charge(exc.code, body or b"", headers=err_headers)
+            if charge_state == "explicit_free":
+                ticket.release_free()
+            elif charge_state == "confirmed":
+                ticket.confirm()
+            else:
+                ticket.mark_unknown()
             try:
                 excerpt = _http_error_excerpt(body or b"", self.api_key)
             except Exception:  # noqa: BLE001 — 摘要出错（如 3.11 下嵌套过深的 JSON 抛 RecursionError）也不能顶掉状态码
                 excerpt = ""
-            raise TikHubHTTPError(exc.code, excerpt) from None
+            raise TikHubHTTPError(exc.code, excerpt, charge_state=charge_state) from None
+        except BaseException:
+            if ticket.active:
+                ticket.mark_unknown()
+            raise
+        if isinstance(data, dict) and is_explicit_free_payload(data, headers=resp_headers) and not _find_notes(data):
+            ticket.release_free()
+        else:
+            ticket.confirm()
+        return data
 
     def has_session(self, keyword: str, sort_type: str) -> bool:
         return (keyword, sort_type) in self._sessions
@@ -537,6 +943,23 @@ class RunReport:
     systemic_failure: str = ""     # 全部搜索或全部笔记都失败：供应商 / Jev 挂了或密钥失效，脚本要让 job 红
     kept_notes: list = field(default_factory=list)
     rows: list = field(default_factory=list)
+    # Task F：将尝试、预留、明确免单、结果未知（待核）、供应商确认实扣、有效入库及币种彻底分开
+    finished: str = ""
+    provider: str = "tikhub"
+    currency: str = "USD"
+    attempts: int = 0
+    reserved: float = 0.0
+    reserved_calls: int = 0
+    explicit_free: int = 0
+    explicit_free_released: float = 0.0
+    unknown_pending: int = 0
+    unknown_pending_spend: float = 0.0
+    confirmed_calls: int = 0
+    confirmed_spend: float = 0.0
+    kept_items: int = 0
+
+    def spend_ledger(self, cfg: Optional[Mapping[str, Any]] = None) -> dict[str, Any]:
+        return build_spend_ledger(self, cfg)
 
 
 def load_state(path: Path) -> dict:
@@ -604,13 +1027,17 @@ def _process_note(n: dict, name: str, cfg: dict, provider: TikHubClient, jev: Je
         raise JevIncomplete(f"分诊没判成（{', '.join(bad)}）")
     n["triage"] = {k: v["answer"] for k, v in it.items()}
     # 一律取全文：搜索页的摘要被 TikHub 截在 60 字，拿摘要打 fq 等于只看半句话（10-08 首跑 200 篇全是 60 字片段）
-    stats["detail_calls"] += 1                          # 每品类每次的全文上限按请求数算（含失败 / 太短的），plan() 的最坏花费才成立
     try:
         full, _ = provider.detail(n["note_id"], n["note_type"])
-    except (BudgetExceeded, DetailFailed):
+    except BudgetExceeded:
+        raise
+    except DetailFailed:
+        stats["detail_calls"] += 1                      # 每品类每次的全文上限按已发请求数算（含失败 / 太短的），plan() 的最坏花费才成立
         raise
     except Exception as exc:  # noqa: BLE001 — 请求层的错（401 / 5xx / 超时）也算取全文失败，参与连续失败计数
+        stats["detail_calls"] += 1
         raise DetailFailed(f"取全文失败：{type(exc).__name__}: {exc}") from exc
+    stats["detail_calls"] += 1
     rep.fetched += 1; stats["fetched"] += 1
     n["title"] = str(full.get("title") or n["title"])
     n["body"] = str(full["desc"])
@@ -641,7 +1068,11 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
       · dry_run 不写 seen、不调 Jev、不取全文，只数候选。
       · 每次 / 每月上限到了整个品类停搜（不再逐页付费）；预算到了整次运行停。
       · 单条笔记或单页搜索的异常记进 rep.errors 继续跑；意外异常也不丢产物，写进 stopped_reason。"""
-    rep = RunReport(started=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    rep = RunReport(
+        started=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        provider=str((cfg or {}).get("provider") or "tikhub").strip() or "tikhub",
+        currency=provider.budget.currency,
+    )
     month = rep.started[:7]
     keep_voices = set(cfg.get("keep_voices") or ["普通用户"])
     per_run_cap = int(cfg.get("max_keep_per_category_per_run", 40))
@@ -679,13 +1110,14 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
                         if page > 1 and not provider.has_session(kw, sort_type):
                             # 没有首页给的翻页会话就不花钱翻页：TikHub 会把它当新搜索返回首页等价结果
                             err(f"search {kw}/{sort_type}/p{page}", RuntimeError("首页没有返回 search_id / search_session_id，跳过翻页"), stats); break
-                        rep.search_attempts += 1
                         try:
                             notes, _ = provider.search(kw, page, sort_type, cfg.get("note_type"))
                         except BudgetExceeded:
                             raise
                         except Exception as exc:  # noqa: BLE001 — 供应商一页失败不中止整次运行；这个关键词×排序余下的页也不翻
+                            rep.search_attempts += 1
                             err(f"search {kw}/{sort_type}/p{page}", exc, stats); break
+                        rep.search_attempts += 1
                         rep.searched += 1; stats["searched"] += 1
                         if not notes:
                             break                                       # 这页一条笔记都没认出来：后面的页也不花钱翻
@@ -746,7 +1178,21 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
         rep.stopped_reason = f"异常中止：{type(exc).__name__}: {exc}"
     rep.detail_unparseable = len(unparseable)
     _settle_detail_fail(state, seen, unparseable, fetched_ok, rep, counted=rep.fetched > 0 and not endpoint_down)
-    rep.calls = provider.budget.calls; rep.spent_usd = provider.budget.spent
+    rep.finished = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    b = provider.budget
+    rep.currency = b.currency
+    rep.attempts = b.attempts
+    rep.reserved = b.reserved
+    rep.reserved_calls = b.reserved_calls
+    rep.explicit_free = b.explicit_free
+    rep.explicit_free_released = b.explicit_free_released
+    rep.unknown_pending = b.unknown_pending
+    rep.unknown_pending_spend = b.unknown_pending_spend
+    rep.confirmed_calls = b.confirmed_calls
+    rep.confirmed_spend = b.confirmed_spend
+    rep.kept_items = len(rep.kept_notes)
+    rep.calls = b.calls
+    rep.spent_usd = b.confirmed_spend if b.currency == "USD" else 0.0
     rep.detail_samples = list(provider.detail_samples)
     rep.search_samples = list(getattr(provider, "search_samples", []))
     rep.session_probes = list(getattr(provider, "session_probes", []))
@@ -830,11 +1276,457 @@ def rows_to_sql_external(rows: list, batch: int = 100) -> str:
     return "\n".join(out)
 
 
+# ── 分项费用账本与跨服务无密钥账户对账（Task F）──────────────────────────
+
+_RAW_BALANCE_KEY_RE = re.compile(
+    r"^(balance|balance_before|balance_after|raw_balance|current_balance|account_balance|opening_balance|closing_balance)$",
+    re.I,
+)
+
+
+def _assert_secret_and_raw_balance_free(obj: Any, path: str = "root") -> None:
+    """对账输入严禁携带任何密钥字段或账户绝对余额（仅允许脱敏统计与余额差值 balance_delta）。"""
+    if isinstance(obj, Mapping):
+        for k, v in obj.items():
+            ks = str(k)
+            if _SECRETISH.search(ks) and v not in (None, ""):
+                raise ValueError(f"对账输入严禁传递密钥或凭据字段（{path}.{ks}）")
+            if _RAW_BALANCE_KEY_RE.fullmatch(ks) and v is not None:
+                raise ValueError(f"对账输入严禁包含账户绝对余额（{path}.{ks}），仅允许传递余额差值 balance_delta")
+            _assert_secret_and_raw_balance_free(v, f"{path}.{ks}")
+    elif isinstance(obj, (list, tuple)):
+        for idx, item in enumerate(obj):
+            _assert_secret_and_raw_balance_free(item, f"{path}[{idx}]")
+
+
+def _resolved_report_ledger_values(rep: RunReport, cfg: Optional[Mapping[str, Any]] = None) -> dict[str, Any]:
+    """统一读取 RunReport 的分项账本字段；兼容直接手工构造仅填 calls / spent_usd / kept_notes 的旧实例。"""
+    cfg = cfg or {}
+    cur = normalize_currency(rep.currency or cfg.get("currency"))
+    prov = str(cfg.get("provider") or rep.provider or "tikhub").strip() or "tikhub"
+    legacy_only = (
+        rep.attempts == 0
+        and rep.explicit_free == 0
+        and rep.unknown_pending == 0
+        and rep.confirmed_calls == 0
+        and rep.reserved == 0.0
+        and rep.confirmed_spend == 0.0
+        and (rep.calls > 0 or rep.spent_usd > 0.0)
+    )
+    if legacy_only:
+        attempts = int(rep.calls)
+        confirmed_calls = int(rep.calls)
+        confirmed_spend = _from_minor(_to_minor(rep.spent_usd))
+        reserved = confirmed_spend
+        reserved_calls = confirmed_calls
+    else:
+        attempts = int(rep.attempts)
+        confirmed_calls = int(rep.confirmed_calls)
+        confirmed_spend = _from_minor(_to_minor(rep.confirmed_spend))
+        reserved = _from_minor(_to_minor(rep.reserved))
+        reserved_calls = int(rep.reserved_calls)
+    kept_items = int(rep.kept_items) if (rep.kept_items or not rep.kept_notes) else len(rep.kept_notes)
+    unknown_pending = int(rep.unknown_pending)
+    unknown_pending_spend = _from_minor(_to_minor(rep.unknown_pending_spend))
+    explicit_free = int(rep.explicit_free)
+    explicit_free_released = _from_minor(_to_minor(rep.explicit_free_released))
+    return {
+        "provider": prov,
+        "currency": cur,
+        "window_start": rep.started,
+        "window_end": rep.finished or rep.started,
+        "attempts": attempts,
+        "reserved": reserved,
+        "reserved_calls": reserved_calls,
+        "explicit_free": explicit_free,
+        "explicit_free_released": explicit_free_released,
+        "unknown_pending": unknown_pending,
+        "unknown_pending_spend": unknown_pending_spend,
+        "confirmed_calls": confirmed_calls,
+        "confirmed_spend": confirmed_spend,
+        "kept_items": kept_items,
+    }
+
+
+def build_spend_ledger(rep: RunReport, cfg: Optional[Mapping[str, Any]] = None) -> dict[str, Any]:
+    """导出单次外部语料运行的脱敏分项账本（供与 linkcheck 日检/巡查按账户对账，不互传密钥）。"""
+    cfg = cfg or {}
+    vals = _resolved_report_ledger_values(rep, cfg)
+    shared = bool(cfg.get("shared_account", vals["provider"].lower() == "tikhub"))
+    return {
+        "service": str(cfg.get("service") or "jev.external_corpus"),
+        "provider": vals["provider"],
+        "currency": vals["currency"],
+        "window_start": vals["window_start"],
+        "window_end": vals["window_end"],
+        "attempts": vals["attempts"],
+        "reserved": vals["reserved"],
+        "reserved_calls": vals["reserved_calls"],
+        "explicit_free": vals["explicit_free"],
+        "explicit_free_released": vals["explicit_free_released"],
+        "unknown_pending": vals["unknown_pending"],
+        "unknown_pending_spend": vals["unknown_pending_spend"],
+        "unknown_status": "待核" if vals["unknown_pending"] > 0 else "无",
+        "confirmed_calls": vals["confirmed_calls"],
+        "confirmed_spend": vals["confirmed_spend"],
+        "kept_items": vals["kept_items"],
+        "shared_account": shared,
+        "reconciliation_policy": "per_account_delta_counted_once_no_key_sharing",
+        "historical_free_not_savings": True,
+    }
+
+
+def _convert_minor(minor: int, src_currency: str, dst_currency: str, fx_cny_per_usd: Optional[float]) -> Optional[int]:
+    if src_currency == dst_currency:
+        return minor
+    if fx_cny_per_usd is None or fx_cny_per_usd <= 0:
+        return None
+    rate = Decimal(f"{float(fx_cny_per_usd):.12f}")
+    if src_currency == "USD" and dst_currency == "CNY":
+        return int((Decimal(minor) * rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    if src_currency == "CNY" and dst_currency == "USD":
+        return int((Decimal(minor) / rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    return None
+
+
+def reconcile_account_ledgers(
+    entries: Iterable[Any],
+    *,
+    account_deltas: Optional[Mapping[str, Any]] = None,
+    fx_cny_per_usd: Optional[float] = None,
+) -> dict[str, Any]:
+    """按供应商账户与币种聚合各服务分项账本，并与共享账户余额差（只计一次）脱敏对账。
+
+    约束：
+      1. 严禁输入任何 API 密钥 / token 或账户绝对余额（balance_before / balance_after）；
+      2. 原生币种分桶（by_provider_currency / by_currency）严格按币种隔离，绝不把 USD 与 CNY 直接相加；
+      3. 同一供应商共享账户（如 Jev 与 linkcheck 共用 TikHub 账户）的 balance_delta 在账户层只核计一次，
+         绝不按服务重复计入，也不与分项 confirmed_spend 叠加；
+      4. 结果未知项（unknown_pending）保留为「待核」，明确免单项不计实扣、也不算作成本节省。
+    """
+    raw_list = list(entries)
+    for idx, item in enumerate(raw_list):
+        if not isinstance(item, RunReport):
+            if not isinstance(item, Mapping):
+                raise TypeError(f"不支持的对账条目类型：{type(item).__name__}")
+            _assert_secret_and_raw_balance_free(item, f"entries[{idx}]")
+    if account_deltas is not None:
+        _assert_secret_and_raw_balance_free(account_deltas, "account_deltas")
+
+    normalized_rows: list[dict[str, Any]] = []
+    for item in raw_list:
+        row = item.spend_ledger() if isinstance(item, RunReport) else dict(item)
+        cur = normalize_currency(row.get("currency"))
+        prov = (str(row.get("provider") or "tikhub").strip() or "tikhub").lower()
+        svc = str(row.get("service") or row.get("source") or "unknown_service").strip() or "unknown_service"
+        w_start = str(row.get("window_start") or row.get("started") or "")
+        w_end = str(row.get("window_end") or row.get("finished") or w_start)
+        attempts = int(row.get("attempts", 0))
+        explicit_free = int(row.get("explicit_free", 0))
+        unknown_pending = int(row.get("unknown_pending", 0))
+        kept_items = int(row.get("kept_items", 0))
+        confirmed_minor = _to_minor(row.get("confirmed_spend", 0.0))
+        reserved_minor = _to_minor(row.get("reserved", _from_minor(confirmed_minor)))
+        if "unknown_pending_spend" in row and row["unknown_pending_spend"] is not None:
+            unknown_minor = _to_minor(row["unknown_pending_spend"])
+        else:
+            unknown_minor = max(0, reserved_minor - confirmed_minor) if unknown_pending > 0 else 0
+        if reserved_minor < confirmed_minor + unknown_minor:
+            reserved_minor = confirmed_minor + unknown_minor
+        normalized_rows.append({
+            "service": svc,
+            "provider": prov,
+            "currency": cur,
+            "window_start": w_start,
+            "window_end": w_end,
+            "attempts": attempts,
+            "reserved": _from_minor(reserved_minor),
+            "_reserved_minor": reserved_minor,
+            "explicit_free": explicit_free,
+            "unknown_pending": unknown_pending,
+            "unknown_pending_spend": _from_minor(unknown_minor),
+            "_unknown_minor": unknown_minor,
+            "unknown_status": "待核" if unknown_pending > 0 else "无",
+            "confirmed_spend": _from_minor(confirmed_minor),
+            "_confirmed_minor": confirmed_minor,
+            "kept_items": kept_items,
+        })
+
+    by_prov_cur: dict[tuple[str, str], dict[str, Any]] = {}
+    by_cur: dict[str, dict[str, Any]] = {}
+    prov_rows: dict[str, list[dict[str, Any]]] = {}
+
+    for r in normalized_rows:
+        prov_rows.setdefault(r["provider"], []).append(r)
+        for bucket_map, key in ((by_prov_cur, (r["provider"], r["currency"])), (by_cur, r["currency"])):
+            b = bucket_map.get(key)
+            if b is None:
+                b = {
+                    "provider": r["provider"] if isinstance(key, tuple) else None,
+                    "currency": r["currency"],
+                    "services": [],
+                    "window_start": r["window_start"],
+                    "window_end": r["window_end"],
+                    "attempts": 0,
+                    "_reserved_minor": 0,
+                    "explicit_free": 0,
+                    "unknown_pending": 0,
+                    "_unknown_minor": 0,
+                    "_confirmed_minor": 0,
+                    "kept_items": 0,
+                }
+                if not isinstance(key, tuple):
+                    b.pop("provider", None)
+                bucket_map[key] = b
+            if r["service"] not in b["services"]:
+                b["services"].append(r["service"])
+            if r["window_start"] and (not b["window_start"] or r["window_start"] < b["window_start"]):
+                b["window_start"] = r["window_start"]
+            if r["window_end"] and (not b["window_end"] or r["window_end"] > b["window_end"]):
+                b["window_end"] = r["window_end"]
+            b["attempts"] += r["attempts"]
+            b["_reserved_minor"] += r["_reserved_minor"]
+            b["explicit_free"] += r["explicit_free"]
+            b["unknown_pending"] += r["unknown_pending"]
+            b["_unknown_minor"] += r["_unknown_minor"]
+            b["_confirmed_minor"] += r["_confirmed_minor"]
+            b["kept_items"] += r["kept_items"]
+
+    def _finalize_bucket(b: dict[str, Any]) -> dict[str, Any]:
+        out = {k: v for k, v in b.items() if not k.startswith("_")}
+        out["reserved"] = _from_minor(b["_reserved_minor"])
+        out["unknown_pending_spend"] = _from_minor(b["_unknown_minor"])
+        out["unknown_status"] = "待核" if b["unknown_pending"] > 0 else "无"
+        out["confirmed_spend"] = _from_minor(b["_confirmed_minor"])
+        return out
+
+    prov_cur_list = [_finalize_bucket(by_prov_cur[k]) for k in sorted(by_prov_cur)]
+    cur_map = {k: _finalize_bucket(by_cur[k]) for k in sorted(by_cur)}
+
+    account_deltas = account_deltas or {}
+    normalized_deltas: dict[str, Any] = {str(k).strip().lower(): v for k, v in account_deltas.items()}
+    all_providers = sorted(set(prov_rows) | set(normalized_deltas))
+    by_provider_account: dict[str, dict[str, Any]] = {}
+
+    for prov in all_providers:
+        rows_p = prov_rows.get(prov, [])
+        currencies = sorted({r["currency"] for r in rows_p})
+        services = []
+        for r in rows_p:
+            if r["service"] not in services:
+                services.append(r["service"])
+        w_starts = [r["window_start"] for r in rows_p if r["window_start"]]
+        w_ends = [r["window_end"] for r in rows_p if r["window_end"]]
+        total_attempts = sum(r["attempts"] for r in rows_p)
+        total_free = sum(r["explicit_free"] for r in rows_p)
+        total_unknown_calls = sum(r["unknown_pending"] for r in rows_p)
+        total_kept = sum(r["kept_items"] for r in rows_p)
+
+        delta_spec = normalized_deltas.get(prov)
+        if delta_spec is None:
+            by_provider_account[prov] = {
+                "provider": prov,
+                "services": services,
+                "native_currencies": currencies,
+                "window_start": min(w_starts) if w_starts else "",
+                "window_end": max(w_ends) if w_ends else "",
+                "attempts": total_attempts,
+                "explicit_free": total_free,
+                "unknown_pending": total_unknown_calls,
+                "kept_items": total_kept,
+                "account_balance_delta": None,
+                "account_currency": currencies[0] if len(currencies) == 1 else None,
+                "delta_counted_once": True,
+                "attributed_confirmed_spend": (
+                    _from_minor(sum(r["_confirmed_minor"] for r in rows_p)) if len(currencies) == 1 else None
+                ),
+                "pending_unknown_spend": (
+                    _from_minor(sum(r["_unknown_minor"] for r in rows_p)) if len(currencies) == 1 else None
+                ),
+                "unattributed_delta": None,
+                "status": "pending_verification" if total_unknown_calls > 0 else "no_account_delta",
+            }
+            continue
+
+        if isinstance(delta_spec, Mapping):
+            delta_val = delta_spec.get("balance_delta", delta_spec.get("delta"))
+            if delta_val is None:
+                raise ValueError(f"供应商 {prov} 的对账差值缺少 balance_delta 字段")
+            acct_cur = normalize_currency(delta_spec.get("currency") or (currencies[0] if len(currencies) == 1 else "USD"))
+            d_start = str(delta_spec.get("window_start") or (min(w_starts) if w_starts else ""))
+            d_end = str(delta_spec.get("window_end") or (max(w_ends) if w_ends else ""))
+        else:
+            if len(currencies) > 1:
+                raise ValueError(f"供应商 {prov} 跨多币种（{currencies}）时，account_deltas 须显式指定 currency")
+            delta_val = delta_spec
+            acct_cur = currencies[0] if currencies else "USD"
+            d_start = min(w_starts) if w_starts else ""
+            d_end = max(w_ends) if w_ends else ""
+
+        delta_minor = _to_minor(delta_val)
+        conv_confirmed = 0
+        conv_unknown = 0
+        convertible = True
+        for r in rows_p:
+            c_m = _convert_minor(r["_confirmed_minor"], r["currency"], acct_cur, fx_cny_per_usd)
+            u_m = _convert_minor(r["_unknown_minor"], r["currency"], acct_cur, fx_cny_per_usd)
+            if c_m is None or u_m is None:
+                convertible = False
+                break
+            conv_confirmed += c_m
+            conv_unknown += u_m
+
+        if not convertible:
+            by_provider_account[prov] = {
+                "provider": prov,
+                "services": services,
+                "native_currencies": currencies,
+                "window_start": d_start,
+                "window_end": d_end,
+                "attempts": total_attempts,
+                "explicit_free": total_free,
+                "unknown_pending": total_unknown_calls,
+                "kept_items": total_kept,
+                "account_balance_delta": _from_minor(delta_minor),
+                "account_currency": acct_cur,
+                "delta_counted_once": True,
+                "attributed_confirmed_spend": None,
+                "pending_unknown_spend": None,
+                "unattributed_delta": None,
+                "status": "multi_currency_unconverted",
+            }
+            continue
+
+        unattributed_minor = delta_minor - conv_confirmed
+        unattributed_val = round(unattributed_minor / _MINOR_SCALE, 6)
+        if total_unknown_calls == 0 and unattributed_minor == 0:
+            status = "reconciled"
+        elif total_unknown_calls > 0 and 0 <= unattributed_minor <= conv_unknown:
+            status = "pending_verification"
+        else:
+            status = "unattributed_delta"
+
+        by_provider_account[prov] = {
+            "provider": prov,
+            "services": services,
+            "native_currencies": currencies,
+            "window_start": d_start,
+            "window_end": d_end,
+            "attempts": total_attempts,
+            "explicit_free": total_free,
+            "unknown_pending": total_unknown_calls,
+            "kept_items": total_kept,
+            "account_balance_delta": _from_minor(delta_minor),
+            "account_currency": acct_cur,
+            "delta_counted_once": True,
+            "attributed_confirmed_spend": _from_minor(conv_confirmed),
+            "pending_unknown_spend": _from_minor(conv_unknown),
+            "unattributed_delta": unattributed_val,
+            "status": status,
+        }
+
+    public_entries = [{k: v for k, v in r.items() if not k.startswith("_")} for r in normalized_rows]
+    return {
+        "entries": public_entries,
+        "by_provider_currency": prov_cur_list,
+        "by_currency": cur_map,
+        "by_provider_account": by_provider_account,
+        "policy": {
+            "shared_account_delta_counted_once": True,
+            "cross_service_key_sharing": False,
+            "historical_free_counted_as_savings": False,
+        },
+    }
+
+
+_RECON_STATUS_LABELS = {
+    "reconciled": "已对齐",
+    "pending_verification": "待核（含结果未知请求）",
+    "unattributed_delta": "存在未归因/跨服务差额（待核）",
+    "multi_currency_unconverted": "多币种未提供折算汇率（分币种独立列示）",
+    "no_account_delta": "仅服务分表（未提供账户余额差）",
+}
+
+
+def render_reconciliation_report(reconciled: Mapping[str, Any]) -> str:
+    """将 reconcile_account_ledgers 的输出渲染为脱敏中文对账报告。"""
+    L = [
+        "# 外部供应商分项费用与共享账户对账表",
+        "",
+        "口径：各服务独立出表，按供应商账户核对，跨服务不互传密钥、不记录账户绝对余额；共享账户余额差只计一次；明确免单仅释放预留（不计为节省），结果未知标记为待核。",
+        "",
+        "## 各服务分项账本（按原生币种）",
+        "",
+        "| 服务 | 供应商 | 对账时间窗（UTC） | 币种 | 尝试 | 预留 | 明确免单 | 结果未知（待核） | 供应商确认实扣 | 有效入库 |",
+        "|---|---|---|---|---:|---:|---:|---|---:|---:|",
+    ]
+    for r in reconciled.get("entries") or []:
+        cur = r["currency"]
+        win = f"{r['window_start']} ~ {r['window_end']}" if r.get("window_start") else "（未标时间窗）"
+        unk = f"{r['unknown_pending']} 次（待核 {r['unknown_pending_spend']:.2f} {cur}）" if r["unknown_pending"] else f"0 次（0.00 {cur}）"
+        L.append(
+            f"| {r['service']} | {r['provider']} | {win} | {cur} | {r['attempts']} | {r['reserved']:.2f} {cur} | "
+            f"{r['explicit_free']} | {unk} | {r['confirmed_spend']:.2f} {cur} | {r['kept_items']} |"
+        )
+
+    L += [
+        "",
+        "## 按供应商与币种小计（不同币种严格分列，不直接相加）",
+        "",
+        "| 供应商 | 币种 | 覆盖服务 | 尝试 | 预留 | 明确免单 | 结果未知（待核） | 供应商确认实扣 | 有效入库 |",
+        "|---|---|---|---:|---:|---:|---|---:|---:|",
+    ]
+    for b in reconciled.get("by_provider_currency") or []:
+        cur = b["currency"]
+        svcs = ", ".join(b.get("services") or [])
+        unk = f"{b['unknown_pending']} 次（待核 {b['unknown_pending_spend']:.2f} {cur}）" if b["unknown_pending"] else f"0 次（0.00 {cur}）"
+        L.append(
+            f"| {b['provider']} | {cur} | {svcs} | {b['attempts']} | {b['reserved']:.2f} {cur} | "
+            f"{b['explicit_free']} | {unk} | {b['confirmed_spend']:.2f} {cur} | {b['kept_items']} |"
+        )
+
+    L += [
+        "",
+        "## 供应商账户余额差核对（共享账户余额差只计一次）",
+        "",
+        "| 供应商 | 共享服务 | 账户余额差（只计一次） | 已归因确认实扣 | 待核金额 | 未归因/跨服务差额 | 对账状态 |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for prov, a in (reconciled.get("by_provider_account") or {}).items():
+        acur = a.get("account_currency") or ""
+        svcs = ", ".join(a.get("services") or []) or "（无分表）"
+        d_txt = f"{a['account_balance_delta']:.2f} {acur}".strip() if a.get("account_balance_delta") is not None else "未提供"
+        c_txt = f"{a['attributed_confirmed_spend']:.2f} {acur}".strip() if a.get("attributed_confirmed_spend") is not None else "分币种见上表"
+        u_txt = f"{a['pending_unknown_spend']:.2f} {acur}".strip() if a.get("pending_unknown_spend") is not None else "分币种见上表"
+        diff_txt = f"{a['unattributed_delta']:.2f} {acur}".strip() if a.get("unattributed_delta") is not None else "—"
+        st_txt = _RECON_STATUS_LABELS.get(a.get("status", ""), str(a.get("status", "")))
+        L.append(f"| {prov} | {svcs} | {d_txt} | {c_txt} | {u_txt} | {diff_txt} | {st_txt} |")
+    return "\n".join(L)
+
+
 def render_report(rep: RunReport, cfg: dict) -> str:
+    vals = _resolved_report_ledger_values(rep, cfg)
+    cur = vals["currency"]
+    cur_label = _currency_label(cur)
+    cap = cfg.get("budget_per_run", cfg.get("budget_cny_per_run" if cur == "CNY" else "budget_usd_per_run", cfg.get("budget_usd_per_run")))
+    unk_txt = (
+        f"{vals['unknown_pending']} 次（待核 {vals['unknown_pending_spend']:.2f} {cur_label}）"
+        if vals["unknown_pending"]
+        else f"0 次（0.00 {cur_label}）"
+    )
+    free_note = f"{vals['explicit_free']} 次（已释放预留，不计节省）" if vals["explicit_free"] else "0 次"
+    win_txt = f"{vals['window_start']} ~ {vals['window_end']}"
     L = [f"# 外部语料运行报告 · {rep.started}", "",
-         f"供应商 {cfg.get('provider')} · 调用 {rep.calls} 次 · 花费 {rep.spent_usd:.2f} 美元（上限 {cfg.get('budget_usd_per_run')}）"
+         f"供应商 {vals['provider']} · 币种 {cur} · 尝试 {vals['attempts']} 次 · 预留 {vals['reserved']:.2f} {cur_label}（{vals['reserved_calls']} 次）"
+         f" · 明确免单 {vals['explicit_free']} 次 · 结果未知（待核） {unk_txt}"
+         f" · 确认实扣（花费） {vals['confirmed_spend']:.2f} {cur_label}（上限 {cap} {cur_label}） · 有效入库 {vals['kept_items']} 篇"
          + (f" · **提前停止：{rep.stopped_reason}**" if rep.stopped_reason else "")
          + (f" · **系统性故障：{rep.systemic_failure}**" if rep.systemic_failure else ""), "",
+         "| 对账时间窗（UTC） | 供应商 | 币种 | 尝试 | 预留 | 明确免单 | 结果未知（待核） | 供应商确认实扣 | 有效入库 | 对账口径 |",
+         "|---|---|---|---:|---|---|---|---:|---:|---|",
+         f"| {win_txt} | {vals['provider']} | {cur} | {vals['attempts']} | {vals['reserved']:.2f} {cur}（{vals['reserved_calls']} 次） | "
+         f"{free_note} | {unk_txt} | {vals['confirmed_spend']:.2f} {cur}（{vals['confirmed_calls']} 次） | {vals['kept_items']} 篇 | "
+         "各自出表、按账户对账（共享账户余额差只计一次，跨服务不互传密钥） |", "",
          f"搜索页 {rep.searched} · 候选 {rep.candidates} · 重复 {rep.duplicates} · 分诊通过 {rep.triaged_kept} · 取全文 {rep.fetched} · 太短丢弃 {rep.dropped_short} · 打标 {rep.judged} · 账本行 {len(rep.rows)} · 出错 {len(rep.errors)}", "",
          *([f"注意：{w}" for w in rep.warnings] + [""] if rep.warnings else []),
          "| 品类 | 搜索页 | 候选 | 分诊通过 | 取全文 | 太短 | 打标 | 出错 | 备注 |", "|---|---|---|---|---|---|---|---|---|"]

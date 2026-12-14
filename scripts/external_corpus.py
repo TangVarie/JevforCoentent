@@ -27,7 +27,21 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from judge.banks import load_bank  # noqa: E402
 from judge.core import rows_to_sql  # noqa: E402
-from judge.external import Budget, SearchUnparseable, TikHubClient, external_note_rows, load_state, render_report, rows_to_sql_external, run_once, save_state  # noqa: E402
+from judge.external import (  # noqa: E402
+    Budget,
+    SearchUnparseable,
+    TikHubClient,
+    TikHubHTTPError,
+    external_note_rows,
+    load_state,
+    normalize_currency,
+    reconcile_account_ledgers,
+    render_reconciliation_report,
+    render_report,
+    rows_to_sql_external,
+    run_once,
+    save_state,
+)
 from judge.jev_client import JevClient, JevError  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -44,30 +58,90 @@ def plan(cfg: dict) -> dict:
     cats = cfg.get("categories") or []
     searches = sum(len(c.get("keywords") or []) for c in cats) * len(cfg.get("sorts") or [1]) * int(cfg.get("pages_per_sort", 1))
     fetch_cap = len(cats) * int(cfg.get("max_keep_per_category_per_run", 40))
-    price = float(cfg.get("price_per_call_usd", 0.01))
-    return {"categories": len(cats), "search_calls": searches, "fetch_cap": fetch_cap,
-            "worst_case_usd": round((searches + fetch_cap) * price, 2), "budget_usd": cfg.get("budget_usd_per_run"),
-            "monthly_notes_cap": len(cats) * int(cfg.get("max_keep_per_category_per_month", 160))}
+    cur = normalize_currency(cfg.get("currency"))
+    b = Budget.from_config(cfg)
+    worst = round((searches + fetch_cap) * b.price_per_call, 2)
+    out = {
+        "categories": len(cats),
+        "search_calls": searches,
+        "fetch_cap": fetch_cap,
+        "currency": cur,
+        "worst_case_usd": worst if cur == "USD" else None,
+        "budget_usd": cfg.get("budget_usd_per_run") if cur == "USD" else None,
+        "worst_case": worst,
+        "budget": b.limit,
+        "monthly_notes_cap": len(cats) * int(cfg.get("max_keep_per_category_per_month", 160)),
+    }
+    return out
 
 
-def main():
+def _probe_spend_line(budget: Budget) -> str:
+    cur = budget.currency
+    return (
+        f"币种 {cur} · 尝试 {budget.attempts} 次 · 预留 {budget.reserved:.2f} {cur}"
+        f" · 明确免单 {budget.explicit_free} 次 · 结果未知（待核） {budget.unknown_pending} 次"
+        f" · 确认实扣（花费） {budget.confirmed_spend:.2f} {cur}"
+    )
+
+
+def _parse_account_deltas(specs: list[str]) -> dict:
+    """解析命令行 --account-delta PROVIDER:DELTA[:CURRENCY]（仅允许差值，禁止绝对余额或密钥）。"""
+    out = {}
+    for spec in specs or []:
+        parts = [p.strip() for p in str(spec).split(":")]
+        if len(parts) not in (2, 3) or not parts[0]:
+            raise ValueError(f"非法的 --account-delta 格式：{spec!r}（应为 provider:delta[:currency]）")
+        prov = parts[0].lower()
+        delta = float(parts[1])
+        entry: dict = {"balance_delta": delta}
+        if len(parts) == 3 and parts[2]:
+            entry["currency"] = normalize_currency(parts[2])
+        out[prov] = entry
+    return out
+
+
+def main(argv: list[str] | None = None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=str(CFG))
     ap.add_argument("--state", help=f"去重状态文件；默认 {STATE}，--mock 时默认每次新建一个临时文件（不污染真实 state）")
     ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--probe", action="store_true"); ap.add_argument("--keyword", default="戒烟")
     ap.add_argument("--mock", action="store_true"); ap.add_argument("--out"); ap.add_argument("--sql"); ap.add_argument("--notes-sql"); ap.add_argument("--raw")
+    ap.add_argument("--ledger", help="导出本次运行的脱敏分项费用账本 JSON（供与 linkcheck 按账户核对，不含任何密钥或绝对余额）")
+    ap.add_argument("--reconcile", nargs="+", help="离线按账户核对多份脱敏分项账本 JSON（不联网、不读密钥）")
+    ap.add_argument("--account-delta", action="append", default=[], help="共享供应商账户余额差：provider:delta[:currency]（只计一次）")
+    ap.add_argument("--fx-cny-per-usd", type=float, default=None, help="跨币种对账时的显式参考汇率（如 7.2），未提供时分币种独立列示")
     ap.add_argument("--rows", help="两张表的行写成 JSON（{run_id, external_notes, answers}），给 scripts/apply_rows.py 经 PostgREST 写库")
     ap.add_argument("--known-ids", help="已在账本里的 external note_id 列表文件（一行一个），用于去重")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
+    if args.reconcile:
+        entries = []
+        for path_str in args.reconcile:
+            loaded = json.loads(Path(path_str).read_text(encoding="utf-8"))
+            if isinstance(loaded, dict) and isinstance(loaded.get("spend_ledger"), dict):
+                loaded = loaded["spend_ledger"]
+            if isinstance(loaded, list):
+                entries.extend(loaded)
+            else:
+                entries.append(loaded)
+        deltas = _parse_account_deltas(args.account_delta)
+        reconciled = reconcile_account_ledgers(entries, account_deltas=deltas, fx_cny_per_usd=args.fx_cny_per_usd)
+        md = render_reconciliation_report(reconciled)
+        if args.out:
+            Path(args.out).write_text(md, encoding="utf-8")
+        if args.ledger:
+            Path(args.ledger).write_text(json.dumps(reconciled, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(md)
+        return
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     p = plan(cfg)
-    print(f"计划：{p['categories']} 个品类，搜索 {p['search_calls']} 页，最多取全文 {p['fetch_cap']} 篇，最坏花费 {p['worst_case_usd']} 美元（上限 {p['budget_usd']}），本月最多留 {p['monthly_notes_cap']} 篇")
+    cur_unit = "美元" if p["currency"] == "USD" else ("元" if p["currency"] == "CNY" else p["currency"])
+    print(f"计划：{p['categories']} 个品类，搜索 {p['search_calls']} 页，最多取全文 {p['fetch_cap']} 篇，最坏花费 {p['worst_case']} {cur_unit}（上限 {p['budget']} {cur_unit}），本月最多留 {p['monthly_notes_cap']} 篇")
     if args.dry_run and not args.mock:
         return
     state_path = Path(args.state) if args.state else (mock_state_path() if args.mock else STATE)
     if args.mock and not args.state:
         print(f"mock：state 落到 {state_path}（每次新建）")
-    budget = Budget(limit_usd=float(cfg.get("budget_usd_per_run", 1.0)), price_per_call=float(cfg.get("price_per_call_usd", 0.01)))
+    budget = Budget.from_config(cfg)
     try:
         provider = TikHubClient(budget=budget, mock=args.mock)
     except RuntimeError as exc:
@@ -75,9 +149,9 @@ def main():
     if args.probe:
         try:
             notes, raw = provider.search(args.keyword, 1, "general", cfg.get("note_type"))
-        except SearchUnparseable as exc:
-            sys.exit(f"{exc}\n花费 {budget.spent} 美元")
-        print(json.dumps(raw, ensure_ascii=False)[:3000]); print(f"\n识别出 {len(notes)} 条笔记；花费 {budget.spent} 美元"); return
+        except (SearchUnparseable, TikHubHTTPError) as exc:
+            sys.exit(f"{exc}\n{_probe_spend_line(budget)}")
+        print(json.dumps(raw, ensure_ascii=False)[:3000]); print(f"\n识别出 {len(notes)} 条笔记；{_probe_spend_line(budget)}"); return
     try:
         jev = JevClient(mock=args.mock)
     except JevError as exc:
@@ -94,6 +168,9 @@ def main():
     if args.out:
         Path(args.out).write_text(report, encoding="utf-8")
     print(report)
+    spend_ledger = rep.spend_ledger(cfg)
+    if args.ledger:
+        Path(args.ledger).write_text(json.dumps(spend_ledger, ensure_ascii=False, indent=1), encoding="utf-8")
     note_rows = external_note_rows(rep.kept_notes, run_id)
     if args.sql:
         Path(args.sql).write_text(rows_to_sql(rep.rows), encoding="utf-8")
@@ -104,7 +181,7 @@ def main():
     if args.raw:
         Path(args.raw).write_text(json.dumps({"run_id": run_id, "kept": rep.kept_notes, "detail_samples": rep.detail_samples,
                                               "search_samples": rep.search_samples, "session_probes": rep.session_probes,
-                                              "session_stats": rep.session_stats}, ensure_ascii=False, indent=1), encoding="utf-8")
+                                              "session_stats": rep.session_stats, "spend_ledger": spend_ledger}, ensure_ascii=False, indent=1), encoding="utf-8")
     for w in rep.warnings:
         print(f"::warning::{w}", file=sys.stderr)
     if rep.stopped_reason:
