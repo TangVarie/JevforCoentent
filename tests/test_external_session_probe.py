@@ -113,3 +113,28 @@ def test_skeleton_and_path_helpers():
     sk = E._key_skeleton(raw)
     assert sk == {"code": "int", "data": {"data": {"items": {"list": 0}, "search_id": "str(1)"}},
                   "x": {"list": 1, "first": {"y": "NoneType", "z": "bool", "n": "int"}}}
+
+
+def test_app_v2_pair_roundtrips_without_reusing_an_old_cursor():
+    calls = []
+
+    def answer(params):
+        calls.append(dict(params))
+        payload = _no_session_page(params)
+        if len(calls) == 1:
+            payload["data"].update(searchId="cursor-test", sessionId="sid-test")
+        return payload
+
+    client = _provider(answer)
+    client.search("coffee", 1, "general", None)
+    assert client.session_stats["found_at"] == "data"
+    client.search("coffee", 2, "general", None)
+    assert calls[1]["search_id"] == "cursor-test"
+    assert calls[1]["search_session_id"] == "sid-test"
+    assert "sessionId" not in calls[1]
+    client.search("coffee", 1, "general", None)
+    assert not client.has_session("coffee", "general")
+    assert E._find_session({"data": {"searchId": "x", "items": [{"sessionId": "y"}]}}) == {}
+    assert E._find_session({"data": {"searchId": "x", "sessionId": True}}) == {}
+    assert E._masked({"sessionId": "sid-test", "searchId": "cursor-test"}) == {
+        "sessionId": "***", "searchId": "***"}
