@@ -637,7 +637,7 @@ def _search_business_error(raw: Any) -> str:
 
 
 # 只认整个键名或常见后缀：裸子串会误伤 author（含 auth）、design（含 sign）这类字段，整块换成 ***，形状漂移时正好丢掉要看的结构
-_SECRETISH = re.compile(r"^(auth|authorization|proxy[_-]?authorization|cookies?|set[_-]?cookie|sign|key)$"
+_SECRETISH = re.compile(r"^(auth|authorization|proxy[_-]?authorization|cookies?|set[_-]?cookie|sign|key|search_?id|(?:search_?)?session_?id)$"
                         r"|(token|secret|signature|passw(or)?d|api[_-]?key|access[_-]?key|secret[_-]?key)$", re.I)
 
 
@@ -737,8 +737,25 @@ def _key_skeleton(obj: Any, depth: int = 0) -> Any:
     return type(obj).__name__
 
 
+def _app_session(root: Any) -> tuple[dict, str]:
+    """app_v2 响应字段用驼峰，续页仍按 OpenAPI 传下划线。只读结果信封。"""
+    obj = root
+    for level in ("(顶层)", "data", "data.data"):
+        if not isinstance(obj, dict):
+            break
+        for one, two in (("search_id", "search_session_id"), ("searchId", "sessionId")):
+            if all(type(obj.get(k)) in (int, str) and obj[k] not in (0, "") for k in (one, two)):
+                return {"search_id": str(obj[one]), "search_session_id": str(obj[two])}, level
+        obj = obj.get("data")
+    return {}, ""
+
+
 def _session_path(obj: Any, path: str = "", depth: int = 0) -> str:
     """和 _find_session 走同一条路，回的是找到时那一层的键路径（只有键名和下标；像 id 的键名换成 <键>），报告里写「在哪找到的」。"""
+    if depth == 0:
+        _, layer = _app_session(obj)
+        if layer:
+            return layer
     if depth > 5:
         return ""
     if isinstance(obj, dict):
@@ -759,6 +776,10 @@ def _session_path(obj: Any, path: str = "", depth: int = 0) -> str:
 
 def _find_session(obj: Any, depth: int = 0) -> dict:
     """搜索返回里的翻页会话：TikHub 要求第 2 页起回传首页给的 search_id / search_session_id（官方 OpenAPI 的「翻页说明」）。"""
+    if depth == 0:
+        pair, _ = _app_session(obj)
+        if pair:
+            return pair
     if depth > 5:
         return {}
     if isinstance(obj, dict):
@@ -857,6 +878,8 @@ class TikHubClient:
 
     def search(self, keyword: str, page: int, sort_type: str, note_type: Optional[str]) -> tuple:
         params = {"keyword": keyword, "page": page, "sort_type": sort_type, "note_type": note_type}
+        if page == 1:
+            self._sessions.pop((keyword, sort_type), None)
         sess = self._sessions.get((keyword, sort_type))
         if page > 1 and sess:
             params.update(sess)

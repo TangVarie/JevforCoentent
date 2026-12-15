@@ -97,7 +97,10 @@ def test_shape_drift_with_search_id_is_red_and_stops_paging():
     assert rep.candidates == 0 and rep.searched == rep.search_attempts == n_pairs, "首页一条都没认出来就不付费翻第 2 页"
     assert prov.budget.calls == n_pairs and rep.errors == []
     assert "没认出一条笔记" in rep.systemic_failure and "系统性故障" in E.render_report(rep, cfg)
-    assert len(rep.search_samples) == 1 and rep.search_samples[0]["raw"] == CAMEL_DRIFT and st["seen"] == {}
+    assert len(rep.search_samples) == 1 and st["seen"] == {}
+    expected = json.loads(json.dumps(CAMEL_DRIFT))
+    expected["data"]["data"]["search_id"] = "***"
+    assert rep.search_samples[0]["raw"] == expected
 
 
 def test_one_empty_category_warns_but_stays_green():
