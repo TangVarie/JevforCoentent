@@ -1,20 +1,26 @@
-# JevforCoentent（Jev）交接（2026-12-09 起）
+# JevforCoentent（Jev）交接（2026-12-09 起，12-15 收口更新）
 
-> **先读 TV 的 [docs/handoff-2026-12-09-four-repos.md](https://github.com/TangVarie/truth-vault/blob/main/docs/handoff-2026-12-09-four-repos.md)**：四个库、两个会话的分工、等 owner 的、排了日子的都在那份里。待办只有一份，在 TV 的 `OPEN-ITEMS.md`；决定在 TV 的 `DECISIONS.md`。这一页只写 Jev 自己的。
+> **先读 TV 的 [docs/handoff-2026-12-09-four-repos.md](https://github.com/TangVarie/truth-vault/blob/main/docs/handoff-2026-12-09-four-repos.md)**：四个库的分工、等 owner 的、排了日子的都在那份里。待办只有一份，在 TV 的 `OPEN-ITEMS.md`；决定在 TV 的 `DECISIONS.md`。这一页只写 Jev 自己的。
 > 以前的交接（10 月到 12-07 换 jev-1.14.0）原样挪到了 [docs/history/HANDOFF-jev-2026-10-to-12-07.md](docs/history/HANDOFF-jev-2026-10-to-12-07.md)。
 
 ## 线上跑着什么
 
-- **Railway 判定服务**：`/compile_rules`（把项目规则编成题和代码检查，写作台的规定页和 `check_rules` 都用它的编译结果）、`/judge_draft`、评论题。`/health` 要用带 `-601c` 的那个地址（不带的是另一个服务）；12-08 起 `/health` 按角色计请求数。
-- **12-08 起跑 jev-1.14.0**（#52，D-192 §5）：comment_reader_v0.7、题库和代码默认值跟着换。
+- **Railway 判定服务**：`/compile_rules`（把项目规则编成题和代码检查，写作台的规定页和 `check_rules` 都用它的编译结果）、`/judge_draft`、评论题（`/judge_thread`、`/comment_repair_plan_for`）。`/health` 要用带 `-601c` 的那个地址（不带的是另一个服务）；12-08 起 `/health` 按角色计请求数。
+- **12-08 起跑 jev-1.14.0**（#52，D-192 §5）：`comment_reader_v0.7`、题库和代码默认值跟着换（W-62 对照期至 2027-02-08，期间不换判定版本与题库口径）。
 - **GitHub Actions**：外部语料（TikHub 搜索 → 打标，`external-corpus.yml`）、cover pilot。TikHub 账户和 linkcheck 共用；钥匙在 Actions secret，TV 里没有。
-- **Railway 设置只在服务设置里**（2026-12-10，S-27）：根目录 `railway.json` 已删，Railway 2027-01-01 起本来也不读它。抄本 `docs/railway-service-settings.json`（改它不部署）；改设置先在 Railway 改，再改抄本，读回核对。`tests/test_railway_watch_patterns.py` 读抄本、钉住仓里不再出现 Railway 配置文件。
+- **Railway 设置只在服务设置里**（2026-12-10，S-27，#57）：根目录 `railway.json` 已删，Railway 2027-01-01 起也不读它。抄本 `docs/railway-service-settings.json`（改它不部署）；改设置先在 Railway 改，再改抄本，读回核对。`tests/test_railway_watch_patterns.py` 读抄本、钉住仓里不再出现 Railway 配置文件。
 - 题库 `banks/vendor/` 是 TV 题库的原样副本，`SHA256SUMS` 钉住，12-08 重新 vendor 时加了来源核对（#47）；只能从 TV 整份重新 vendor。
 
-## 手上的事（2026-12-14）
+## 12-14～12-15 收口更新（D-221 / D-223）
 
-- **S-18 搜索探针**（#53 已合）：TikHub 搜索第一页有帖子、却没有翻页用的 session 时，记一份只有键名的结构骨架。外部语料那一趟跑过之后读，看 session 到底放在回包的哪里；linkcheck 的试跑修复也会记同样的骨架，两边对得上就能让翻页回来。
-- #58 仍为草稿，本地整合验证通过。12-10 定时抓取的 64 次搜索均失败。等下一次自然调度后，分别核对搜索响应、明确免单、费用未确认、有效入库和重复记录。对账结果不能替代各次请求的费用证据。未补跑付费任务。
+- **费用覆盖台账整合 + 单条评论判定同鉴权短期复用**（TangVarie/JevforCoentent#60，`99340a2`）：整合请求级费用覆盖统计（区分明确计费、明确免单与待核未确认），避免把对账结果混当单次请求证据；同鉴权身份下短时间内完全相同的单条评论成功答复直接复用，减少写手端重复点查的模型开销，跨鉴权不共享。
+- **TikHub 搜索驼峰会话字段兼容与首页旧令牌清理**（TangVarie/JevforCoentent#61，`0682010`，对应 S-18）：兼容搜索信封里的驼峰 `searchId` / `sessionId` 会话字段；请求第 1 页时主动清掉残留的上次会话游标防止串页报错；结构骨架记录同步遮罩新增会话键名（与 `linkcheck#185` 口径对齐）。不补跑付费任务，等下一次 `external-corpus.yml` 自然调度跑过之后做 0 元只读核验（看第 2 页翻页恢复情况与各费用分桶计数）。
+
+## 团队须知与维护边界
+
+- 写手与运营不直接接触本仓或判定服务后台；写作台与评论工具遇到判定超时不会拦存稿交付，若持续报判定不可用，统一「截图发 owner」。
+- 处方药项目（`LKN_phase1`）未发草稿不出境判定（#54，TV D-155），不要放开项目白名单或恢复已关闭的 `#34` 分支（含已否决的 `hard_ambiguous`）。
+- 任何模型切换、付费任务手动重跑或题库重同步均属花钱 / 改口径动作，动手前须 owner 点头（TV D-119）。
 
 ## 怎么测、怎么合
 
@@ -22,7 +28,6 @@
 - 本地起服务：`JUDGE_MOCK=1 JUDGE_ALLOW_ANONYMOUS=1 uvicorn judge.api:app --port 8080`（mock 下写库请求一律拒）。
 - 不花钱的演练：`python3 scripts/external_corpus.py --dry-run`；cover pilot 的 `rehearse` 模式。
 - 合并流程见四库交接 §4；避开 00 / 08 / 16 UTC 整点前后。合进 `main` 会重启 Railway 服务：纯文档改动攒到下一次有代码的 PR。
-- 不要复活 `codex/audit-fixes-20261114`（#34，已关）：它会把 owner 否决过的 hard_ambiguous 加回来。
 
 ## 先读什么
 
