@@ -19,6 +19,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -47,6 +48,9 @@ from judge.jev_client import JevClient, JevError  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 CFG = ROOT / "config" / "external_corpus.yaml"
 STATE = ROOT / "state" / "external_corpus_state.json"
+# 自己的截止时间（分钟，从脚本开跑算）：workflow 的 job 是 timeout-minutes: 60，被它掐断时产物和 state 全丢、钱照花。
+# 同一个 job 里，开跑前 pip、known ids（约 36 秒）已用掉几分钟，跑完还要上传产物、写库（约 25 秒）：45 分钟给两头都留出余量。到点走预算用完那条收尾路径。
+DEADLINE_MIN = 45.0
 
 def mock_state_path() -> Path:
     """--mock 每次一个新的临时 state 文件：假供应商的 note_id 是确定性的，复用同一份 state 第二次跑就全是重复、零产物。"""
@@ -101,6 +105,7 @@ def _parse_account_deltas(specs: list[str]) -> dict:
 
 
 def main(argv: list[str] | None = None):
+    started = time.monotonic()
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=str(CFG))
     ap.add_argument("--state", help=f"去重状态文件；默认 {STATE}，--mock 时默认每次新建一个临时文件（不污染真实 state）")
@@ -112,6 +117,8 @@ def main(argv: list[str] | None = None):
     ap.add_argument("--fx-cny-per-usd", type=float, default=None, help="跨币种对账时的显式参考汇率（如 7.2），未提供时分币种独立列示")
     ap.add_argument("--rows", help="两张表的行写成 JSON（{run_id, external_notes, answers}），给 scripts/apply_rows.py 经 PostgREST 写库")
     ap.add_argument("--known-ids", help="已在账本里的 external note_id 列表文件（一行一个），用于去重")
+    ap.add_argument("--deadline-min", type=float, default=DEADLINE_MIN,
+                    help=f"这次运行自己的截止时间（分钟，从开跑算，默认 {DEADLINE_MIN:g}；≤0 不设）：到点整次停，产物和 state 照常写出")
     args = ap.parse_args(argv)
     if args.reconcile:
         entries = []
@@ -166,7 +173,8 @@ def main(argv: list[str] | None = None):
     fq = load_bank(ROOT / "banks" / "vendor" / "feature_questions_v0_1.yaml", name="feature_questions_v0_1")
     state = load_state(state_path)
     known = set(Path(args.known_ids).read_text(encoding="utf-8").split()) if args.known_ids else set()
-    rep = run_once(cfg, provider, jev, triage, fq, state, known_ids=known, dry_run=args.dry_run)
+    deadline = started + args.deadline_min * 60 if args.deadline_min > 0 else None
+    rep = run_once(cfg, provider, jev, triage, fq, state, known_ids=known, dry_run=args.dry_run, deadline=deadline)
     if not args.dry_run:
         save_state(state_path, state)
     run_id = "ext-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")

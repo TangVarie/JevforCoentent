@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Optional
+from typing import Any, Callable, Iterable, Mapping, Optional
 
 from .banks import INVALID_MISSING, INVALID_OUT_OF_VOCAB, Bank
 from .core import judge_note, judge_state, ledger_rows
@@ -72,6 +72,11 @@ JEV_INCOMPLETE = frozenset({INVALID_MISSING, INVALID_OUT_OF_VOCAB})
 
 class BudgetExceeded(Exception):
     pass
+
+
+class DeadlineReached(BudgetExceeded):
+    """到了这次运行自己的截止时间（run_once 的 deadline，scripts/external_corpus.py --deadline-min）：和预算用完同一条收尾路径，
+    已花钱拿到的产物和 state 照常写出、没看的下次再看。以前没有自己的截止时间，被 job 的 timeout-minutes 掐断时产物和 state 全丢、钱照花。"""
 
 
 class DetailFailed(RuntimeError):
@@ -1130,7 +1135,8 @@ def _process_note(n: dict, name: str, cfg: dict, provider: TikHubClient, jev: Je
 
 
 def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Bank, fq_bank: Bank, state: dict,
-             known_ids: Optional[set] = None, dry_run: bool = False) -> RunReport:
+             known_ids: Optional[set] = None, dry_run: bool = False, deadline: Optional[float] = None,
+             clock: Callable[[], float] = time.monotonic) -> RunReport:
     """一次运行。纪律：
       · seen 只在一条笔记有了结局（分诊拒绝 / 太短 / 入账本）之后才写；因上限、预算、报错而没看的不写，下次还会看。
         例外：取全文返回里找不到正文的，同一趟换个关键词再碰到不再取；连续 DETAIL_GIVE_UP_RUNS 个算数的趟都这样就记进 seen
@@ -1138,6 +1144,8 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
       · dry_run 不写 seen、不调 Jev、不取全文，只数候选。
       · 每次 / 每月上限到了整个品类停搜（不再逐页付费）；预算到了整次运行停；连续 JEV_PROBE 篇 Jev 失败或没判成也整次停
         （JevDown：一篇都没入账本就记 systemic_failure、job 红）。
+      · deadline（clock() 的截止读数，默认 time.monotonic）：每页搜索前、每条笔记前各查一次，到点抛 DeadlineReached，
+        走预算用完那条收尾路径（stopped_reason 写明、产物和 state 照常写出）；None = 不设。
       · 单条笔记或单页搜索的异常记进 rep.errors 继续跑；意外异常也不丢产物，写进 stopped_reason。"""
     rep = RunReport(
         started=datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -1156,6 +1164,10 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
     def err(where: str, exc: Exception, stats: dict) -> None:
         rep.errors.append((where, f"{type(exc).__name__}: {exc}"))
         stats["errors"] += 1
+
+    def check_deadline() -> None:
+        if deadline is not None and clock() >= deadline:
+            raise DeadlineReached("到了这次运行的截止时间（--deadline-min），整次停：已拿到的产物和 state 照常写出，没看的下次再看")
 
     detail_streak = 0                                   # 连续取全文失败的篇数；有一篇取到就清零
     jev_streak = 0                                      # 连续 Jev 失败 / 没判成的篇数；有一篇分诊判成就清零（JEV_PROBE）
@@ -1179,6 +1191,7 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
                     for page in range(1, int(cfg.get("pages_per_sort", 1)) + 1):
                         if cap_reached():
                             done = True; break
+                        check_deadline()                                # 付费搜索之前：到点就不再翻页
                         if page > 1 and not provider.has_session(kw, sort_type):
                             # 没有首页给的翻页会话就不花钱翻页：TikHub 会把它当新搜索返回首页等价结果
                             err(f"search {kw}/{sort_type}/p{page}", RuntimeError("首页没有返回 search_id / search_session_id，跳过翻页"), stats); break
@@ -1206,6 +1219,7 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
                                 continue
                             if cap_reached():
                                 done = True; continue                               # 到上限：本页剩下的只数不看，也不进 seen
+                            check_deadline()                            # 分诊 / 取全文之前：到点这条不看、不进 seen
                             rep.processed += 1
                             fetched_before = rep.fetched
                             try:

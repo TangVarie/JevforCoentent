@@ -37,6 +37,8 @@ jobs:
   crawl:
     runs-on: ubuntu-latest
     timeout-minutes: 60   # 11-30 抓取那一步用了 30 分 17 秒（11-27 补跑 33.5 分钟）：TikHub 慢的时候 40 分钟不够，超时 = cache 不存、库不写、钱白花（S-18）
+    # run 那步另有自己的截止时间（scripts/external_corpus.py --deadline-min，默认开跑后 45 分钟）：到点按预算用完那条路收尾，产物和 state 照常写出，
+    # 给后面的上传产物和写库留出时间；job 超时只剩 pip / known ids 卡住这类兜底。
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
