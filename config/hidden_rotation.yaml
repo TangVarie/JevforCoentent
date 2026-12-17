@@ -3,7 +3,10 @@
 # 暗题不算硬伤、不影响 passed（人感题库只在段级判，硬伤只看篇级 hard_rules）；命中时修改单只说「有一项不公开的检查没过」。
 # 默认每个季度按 sha256(题号|季度) 自动换 fraction 那么多道（四舍五入，至少 1 道；人感 6 题 → 2 道）；要手工指定某季度，在 override 下写「2026Q4: [题号, ...]」。
 # 前缀匹配题库名：human_feel_para 覆盖 human_feel_para_v0.1 / v0.2 …
+# 2027Q1 沿用 2026Q4 那两道（TV D-236 第 3 条，owner 12-17 授权的判断）：W-62 借卡实验冻结到 2027-02-08，冻结期里不换写手看到的修改提示。
+# 2027Q2 起照常按 sha256 自动换；到时把这一行删掉也行，留着不影响别的季度。
 banks:
   human_feel_para:
     fraction: 0.3333
-    override: {}
+    override:
+      2027Q1: [para_friction, para_summary_close]
