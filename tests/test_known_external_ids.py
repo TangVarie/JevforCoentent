@@ -57,7 +57,7 @@ def test_expected_rows_is_the_fq_bank_size():
 
 
 def test_actions_log_prints_counts_not_note_ids(monkeypatch, tmp_path, capsys):
-    """公开仓的 Actions 日志不打没写齐的 note_id，只打个数（D-234）；本机照旧列前几篇，方便排查。"""
+    """公开仓的 Actions 日志不打没写齐的 note_id，只打个数（D-235）；本机照旧列前几篇，方便排查。"""
     def fake_get(url, key, path):
         if path.startswith("external_notes?"):
             return [] if "offset=1000" in path else [{"note_id": "nid-done"}, {"note_id": "nid-short-1"}, {"note_id": "nid-short-2"}]

@@ -188,7 +188,7 @@ def main(argv: list[str] | None = None):
         Path(args.out).write_text(report, encoding="utf-8")
     if args.summary:
         Path(args.summary).write_text(public_report, encoding="utf-8")
-    # 公开仓的 Actions 日志不列第三方笔记 id（D-234，同 known_external_ids / TV check_public_log 口径）：打公开版；
+    # 公开仓的 Actions 日志不列第三方笔记 id（D-235，同 known_external_ids / TV check_public_log 口径）：打公开版；
     # 完整版只写 --out（本机排查用）。本机照旧打完整版。
     print(public_report if os.environ.get("GITHUB_ACTIONS") == "true" else report)
     spend_ledger = rep.spend_ledger(cfg)
@@ -206,7 +206,7 @@ def main(argv: list[str] | None = None):
                                               "search_samples": rep.search_samples, "session_probes": rep.session_probes,
                                               "session_stats": rep.session_stats, "spend_ledger": spend_ledger}, ensure_ascii=False, indent=1), encoding="utf-8")
     if args.diag:
-        # 报告和告警里「见公开诊断 diag.json」指的就是这份；只有结构和计数，不带笔记 id、作者、正文（D-234）
+        # 报告和告警里「见公开诊断 diag.json」指的就是这份；只有结构和计数，不带笔记 id、作者、正文（D-235）
         Path(args.diag).write_text(json.dumps({"run_id": run_id, **public_diagnostics(rep)}, ensure_ascii=False, indent=1), encoding="utf-8")
     for w in rep.warnings:
         print(f"::warning::{w}", file=sys.stderr)

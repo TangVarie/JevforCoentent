@@ -295,7 +295,7 @@ def judge_draft(client: JevClient, draft: dict, *, fq: Optional[Bank] = None, pl
     judge_paras: always / on_fail（篇级没硬伤时只判暗题）/ never。subject_id 落账本时用（写作台传 versions.id）；
     段级用 subject_id:pN，结果放在 para_results，HTTP 写库时一并落账本（暗题的答案只在账本里，不在任何给写手看的字段里）。
     record_hidden：这次的结果会不会落账本（HTTP 传 req.write）。False 且暗题里没有修改单段级检查的题（PARA_PLAN_QIDS）时，
-    on_fail 不再「只判暗题」：那批段级调用既不进账本、也不出现在任何给写手看的字段里，只花钱占预算（D-234）。"""
+    on_fail 不再「只判暗题」：那批段级调用既不进账本、也不出现在任何给写手看的字段里，只花钱占预算（D-235）。"""
     dj = DraftJudgement()
     title, body = draft.get("title") or "", draft.get("body") or ""
     raw = (f"标题：{title}\n正文：{body}") if title else body

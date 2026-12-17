@@ -767,7 +767,7 @@ def _public_keys(obj: Any, depth: int = 0) -> Any:
 
 
 def _diag_hint(key: str) -> str:
-    """报告、::warning:: / ::error:: 里指人去哪看诊断（2026-12-17，D-234 ROC1.0 审查）：Actions 只上传 summary.md 和
+    """报告、::warning:: / ::error:: 里指人去哪看诊断（2026-12-17，D-235 ROC1.0 审查）：Actions 只上传 summary.md 和
     公开诊断 diag.json（public_diagnostics），kept.json 留在 runner 上、跟着 job 删掉；本机跑 --raw 的 kept.json 里是同几份的完整版。"""
     return f"见公开诊断 diag.json 的 {key}，本机跑另见 kept.json"
 
@@ -1829,7 +1829,7 @@ def render_reconciliation_report(reconciled: Mapping[str, Any]) -> str:
 
 
 def public_diagnostics(rep: RunReport) -> dict:
-    """公开诊断（scripts/external_corpus.py --diag；2026-12-17，D-234 ROC1.0 审查）。公开仓的 Actions 产物任何登录用户都能下载，
+    """公开诊断（scripts/external_corpus.py --diag；2026-12-17，D-235 ROC1.0 审查）。公开仓的 Actions 产物任何登录用户都能下载，
     workflow 只上传 summary.md 和这一份，kept.json 留在 runner 上；报告和告警里「见 diag.json」指的就是它。
     只放本来就做成能公开的结构：session_stats、session_probes（S-18 键名骨架，不记关键词、正文、账号）、
     detail_samples（F08 的类型加长度结构，去掉 note_id）、search_samples（同样缩成类型加长度，只留页码和排序，不留关键词和原文）。
@@ -1845,7 +1845,7 @@ def public_diagnostics(rep: RunReport) -> dict:
 
 def render_report(rep: RunReport, cfg: dict, public: bool = False) -> str:
     """运行报告（md）。public=True 是公开版：出错列表不列笔记 id（原因里碰巧带的也换成 <note_id>），只留搜索位置和出错原因；
-    给公开仓的 Actions 日志和公开产物用（2026-12-17，D-234 ROC1.0 审查，同 known_external_ids / TV check_public_log 口径）。
+    给公开仓的 Actions 日志和公开产物用（2026-12-17，D-235 ROC1.0 审查，同 known_external_ids / TV check_public_log 口径）。
     报告本来就不带作者昵称、user_id 和正文；完整版（带 id）只写本机的 --out。"""
     vals = _resolved_report_ledger_values(rep, cfg)
     cur = vals["currency"]

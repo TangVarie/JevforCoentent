@@ -23,7 +23,7 @@ def _load(path: Path) -> dict:
 
 
 def test_there_are_workflows_to_check():
-    assert len(WORKFLOWS) >= 5                        # cover-pilot.yml 按 D-224 冻结后已删（D-234）
+    assert len(WORKFLOWS) >= 5                        # cover-pilot.yml 按 D-224 冻结后已删（D-235）
 
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.name)

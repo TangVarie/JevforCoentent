@@ -505,7 +505,7 @@ def test_hidden_subset_runs_on_fail_even_without_visible_failures():
 
 
 def test_hidden_only_skipped_when_not_recorded_and_no_plan_exit(monkeypatch, policy_cfg):
-    """D-234：写手工具那条（write=false）不落账本；这季暗题一道都不在修改单段级检查里时，「只判暗题」的逐段调用没有任何出口，
+    """D-235：写手工具那条（write=false）不落账本；这季暗题一道都不在修改单段级检查里时，「只判暗题」的逐段调用没有任何出口，
     不发。对外视图、修改单逐字不变，只少段级那几次调用。落账本（write=true）和暗题碰得到修改单的季度，调用数不变。"""
     from judge import loop as L
     from judge.hidden import hidden_ids

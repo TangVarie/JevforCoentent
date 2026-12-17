@@ -53,7 +53,7 @@ def test_recovery_artifacts_have_bounded_retention():
 
 
 def test_public_report_and_actions_log_list_no_third_party_ids_or_authors(tmp_path, monkeypatch, capsys):
-    """公开仓的 Actions 日志和公开产物（--summary）不列第三方笔记 id（D-234 ROC1.0 审查）：出错列表只留搜索位置和出错原因，
+    """公开仓的 Actions 日志和公开产物（--summary）不列第三方笔记 id（D-235 ROC1.0 审查）：出错列表只留搜索位置和出错原因，
     原因里碰巧带的 id 也换掉；作者昵称、user_id、正文本来就不进报告。完整版（带 id）只写 --out；本机 stdout 照旧打完整版。"""
     import scripts.external_corpus as X
 
@@ -87,7 +87,7 @@ def test_public_report_and_actions_log_list_no_third_party_ids_or_authors(tmp_pa
 
 
 def test_public_diag_keeps_s18_skeleton_and_structures_without_ids_authors_or_text(tmp_path, monkeypatch):
-    """Actions 只上传 summary.md 和 diag.json（D-234 ROC1.0 审查）：报告、::warning:: / ::error:: 里「见公开诊断 diag.json」要指得到东西。
+    """Actions 只上传 summary.md 和 diag.json（D-235 ROC1.0 审查）：报告、::warning:: / ::error:: 里「见公开诊断 diag.json」要指得到东西。
     diag.json 留下 S-18 键名骨架、翻页会话计数、详情和搜索返回的类型加长度结构；笔记 id（字段值和当键名的都算）、作者昵称、
     正文、关键词一个都不带。kept.json（本机）照旧是完整版。"""
     import scripts.external_corpus as X

@@ -1,6 +1,6 @@
 # 2026-11-18 封面试点（I-35）
 
-> **I-35 已按 TV D-224 冻结（不补抓历史），本文提到的代码、测试和 workflow 已删（D-234），见 git 历史；认领 tag `cover-pilot-i35-run-claimed` 保留。** 下面是当时的设计和结果记录，原样保留。
+> **I-35 已按 TV D-224 冻结（不补抓历史），本文提到的代码、测试和 workflow 已删（D-235），见 git 历史；认领 tag `cover-pilot-i35-run-claimed` 保留。** 下面是当时的设计和结果记录，原样保留。
 
 TV 里 427 篇爆帖有 310 篇没有飞书首图（TV `OPEN-ITEMS.md` I-35，`docs/33-first-image-trial.md` 第 7 节）。它们都有发布链接。这个试点要弄清：能不能用 TikHub 的小红书详情接口（`get_image_note_detail`，按 note_id）从发布链接把封面拿回来。owner 11-18 同意先花约 0.7 元试 10 篇，试完带着结果再问剩下的约 21 元。
 

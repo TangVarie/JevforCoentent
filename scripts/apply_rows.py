@@ -53,7 +53,7 @@ def main(argv: list) -> int:
     miss = missing_db_env()
     if miss:
         if in_github_actions():
-            # rows 不当公开产物上传（带第三方作者昵称、user_id、正文；D-234）：job 红、cache 不存，下一趟重抓这批
+            # rows 不当公开产物上传（带第三方作者昵称、user_id、正文；D-235）：job 红、cache 不存，下一趟重抓这批
             print(f"::error::缺 {' / '.join(miss)}：不写库。job 红、state 不存，配好密钥后下一趟会重抓这批", file=sys.stderr)
             return 1
         print("没有 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY：不写库，rows 留给人经 SQL 编辑器跑")
