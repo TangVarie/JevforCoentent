@@ -4,7 +4,7 @@
 钉的是两种被禁止的形态：
   · 顶层不写 permissions —— GITHUB_TOKEN 按仓库默认权限给，可能是可写的；
   · 密钥 / 令牌挂在 job 级 env —— pip install 那步也看得到。依赖只写了下限，被劫持的传递依赖在安装阶段就能把
-    写库的 service role 和付费密钥读走。密钥只挂在真正要用的那一步（cover-pilot.yml 一开始就是这么写的）。
+    写库的 service role 和付费密钥读走。密钥只挂在真正要用的那一步。
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def _load(path: Path) -> dict:
 
 
 def test_there_are_workflows_to_check():
-    assert len(WORKFLOWS) >= 6
+    assert len(WORKFLOWS) >= 5                        # cover-pilot.yml 按 D-224 冻结后已删（D-234）
 
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.name)

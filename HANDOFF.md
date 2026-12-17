@@ -7,7 +7,7 @@
 
 - **Railway 判定服务**：`/compile_rules`（把项目规则编成题和代码检查，写作台的规定页和 `check_rules` 都用它的编译结果）、`/judge_draft`、评论题（`/judge_thread`、`/comment_repair_plan_for`）。`/health` 要用带 `-601c` 的那个地址（不带的是另一个服务）；12-08 起 `/health` 按角色计请求数。
 - **12-08 起跑 jev-1.14.0**（#52，D-192 §5）：`comment_reader_v0.7`、题库和代码默认值跟着换（W-62 对照期至 2027-02-08，期间不换判定版本与题库口径）。
-- **GitHub Actions**：外部语料（TikHub 搜索 → 打标，`external-corpus.yml`）；cover pilot（I-35）已按 TV D-224 冻结，认领 tag 11-18 已用掉，不再跑付费模式。TikHub 账户和 linkcheck 共用；钥匙在 Actions secret，TV 里没有。
+- **GitHub Actions**：外部语料（TikHub 搜索 → 打标，`external-corpus.yml`）。TikHub 账户和 linkcheck 共用；钥匙在 Actions secret，TV 里没有。cover pilot（I-35）已按 TV D-224 冻结，代码、测试和 workflow 已删（D-234，见 git 历史；认领 tag 保留），结果记录在 `docs/cover-pilot-2026-11-18.md`。
 - **Railway 设置只在服务设置里**（2026-12-10，S-27，#57）：根目录 `railway.json` 已删，Railway 2027-01-01 起也不读它。抄本 `docs/railway-service-settings.json`（改它不部署）；改设置先在 Railway 改，再改抄本，读回核对。`tests/test_railway_watch_patterns.py` 读抄本、钉住仓里不再出现 Railway 配置文件。
 - 题库 `banks/vendor/` 是 TV 题库的原样副本，`SHA256SUMS` 钉住，12-08 重新 vendor 时加了来源核对（#47）；只能从 TV 整份重新 vendor。
 
@@ -26,11 +26,11 @@
 
 - `pip install -r requirements.txt pytest && sha256sum -c banks/vendor/SHA256SUMS && python -m pytest -q && python -m py_compile scripts/*.py judge/*.py`。
 - 本地起服务：`JUDGE_MOCK=1 JUDGE_ALLOW_ANONYMOUS=1 uvicorn judge.api:app --port 8080`（mock 下写库请求一律拒）。
-- 不花钱的演练：`python3 scripts/external_corpus.py --dry-run`；cover pilot 的 `rehearse` 模式。
+- 不花钱的演练：`python3 scripts/external_corpus.py --dry-run`。
 - 合并流程见四库交接 §4。只动 `docs/`、`tests/`、`.github/`、`scripts/`、`fixtures/`、`migrations/` 和根目录 `README.md`、`HANDOFF.md` 的合并不部署、不重启服务，随时可合（Railway 服务设置的 watchPatterns，见 README「部署」）；动到 `judge/`、`banks/`、`config/`、`requirements.txt`、`Procfile`、`.env.example` 或没排除的新路径的会部署、重启判定服务，避开 00 / 08 / 16 UTC 整点前后。
 
 ## 先读什么
 
 1. `README.md`：环境变量、数据出境和暗题、`/compile_rules` 契约、备用中转站、外部语料怎么控量。
 2. `docs/00-decisions.md`；`docs/01-how-jev-is-used.md`；`fixtures/README.md`。
-3. `.github/workflows/external-corpus.yml`、`cover-pilot.yml` 里的中文注释就是操作说明。
+3. `.github/workflows/external-corpus.yml` 里的中文注释就是操作说明。
