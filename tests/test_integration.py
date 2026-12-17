@@ -166,6 +166,19 @@ def test_hidden_rotation_is_quarterly_and_a_third():
     assert any(Hd.hidden_ids("human_feel_para_v0.2", ids, date(y, m, 1)) != q3 for y in (2027, 2028) for m in (2, 5, 8, 11))   # 会轮换
 
 
+def test_hidden_2027q1_holds_2026q4_set_during_w62_freeze():
+    """TV D-236 第 3 条：W-62 冻结到 2027-02-08，2027Q1 的暗题沿用 2026Q4 那两道（config/hidden_rotation.yaml 的 override）；
+    别的季度照常自动换。"""
+    from judge import hidden as Hd
+    ids = B.load_bank(HF2).ids()
+    q4 = Hd.hidden_ids("human_feel_para_v0.2", ids, date(2026, 12, 17))
+    assert q4 == {"para_friction", "para_summary_close"}
+    for d in (date(2027, 1, 1), date(2027, 2, 8), date(2027, 3, 31)):
+        assert Hd.hidden_ids("human_feel_para_v0.2", ids, d) == q4, d
+    assert Hd.hidden_ids("human_feel_para_v0.1", B.load_bank(HF2).ids(), date(2027, 1, 2)) == q4   # 前缀匹配, v0.1 / v0.2 一样
+    assert Hd.hidden_ids("human_feel_para_v0.2", ids, date(2027, 4, 1)) != q4                     # 2027Q2 照常换
+
+
 def test_hidden_questions_never_reach_writer_facing_outputs(monkeypatch, policy_cfg):
     from judge import hidden as Hd, loop as L
     monkeypatch.setattr(Hd, "hidden_ids", lambda name, qids, when=None: {"para_register", "para_friction"} & set(qids) if name.startswith("human_feel") else set())
@@ -513,7 +526,9 @@ def test_hidden_only_skipped_when_not_recorded_and_no_plan_exit(monkeypatch, pol
     banks = {ph.name: ph, hf.name: hf}
     n_paras = len(L._para_split(BODY))
     jev = JevClient(mock=True)
-    q1 = hidden_ids(hf.name, hf.ids(), when=date(2027, 1, 2))      # 2027Q1：暗题不碰修改单的三项段级检查
+    # 2027Q1 按 sha256 自动轮换会选的两道：不碰修改单的三项段级检查。（D-236 起 2027Q1 用 override 沿用 2026Q4，
+    # 所以这里不按日期取，直接写这一组；它就是以后某个季度可能轮到的「不碰」的情形。）
+    q1 = {"para_function", "para_specific"}
     q4 = hidden_ids(hf.name, hf.ids(), when=date(2026, 12, 17))    # 2026Q4：碰得到（总结收尾）
     assert q1 and not q1 & set(L.PARA_PLAN_QIDS) and q4 & set(L.PARA_PLAN_QIDS)
 

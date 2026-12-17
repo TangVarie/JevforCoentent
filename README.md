@@ -75,7 +75,7 @@ Railway 从 main 部署 `judge` 服务，每次部署都会重启它；写作台
 - **`POST /judge` 上的 Jev 格式题库不做证据调用**（S-20 ④ / AU-F03）：题目带证据要求（`evidence: on_true` / `on_choice_except:…`）的，答「是」（choice 题是豁免值以外的选项）没有依据句，
   一律记 `evidence_not_found`、账本 answer 为 NULL，不会以「是」通过，和 TV 格式题库、`/judge_draft` 一个口径；`with_evidence` 管不到这条路。这类题要拿到带依据句的有效「是」，走 `/judge_draft`（平台层 / 项目层有要证据的答案时会再发一次证据调用）。
 - **是非题的期望答案先归一成「是」/「否」**（2026-11-25，TV S-18）：`/judge_draft` 的 `target`、`hard_rules` 和 brief 的 `hard_rules[].want` 写成 `true` / `false`、`"true"` / `"false"`（不分大小写）都按「是」/「否」比、取对应的定义；以前 `"true"` 会让修改单给出 `false` 那条定义（正好反了）。选择题照原样。
-- **暗题**（docs/00 #4，`judge/hidden.py` + `config/hidden_rotation.yaml`）：人感题库每季度按 sha256(题号|季度) 自动换 1/3；暗题照判（段级）、照落账本，
+- **暗题**（docs/00 #4，`judge/hidden.py` + `config/hidden_rotation.yaml`）：人感题库每季度按 sha256(题号|季度) 自动换 1/3（2027Q1 用 override 沿用 2026Q4 那两道：W-62 借卡实验冻结到 2027-02-08，冻结期里不换，TV D-236）；暗题照判（段级）、照落账本，
   **不算硬伤、不影响 `passed`**：人感题库只在段级判，硬伤只看篇级的 `hard_rules`（fq / 平台 / 项目层）；暗题命中时修改单里命中的每一段各一条「第 N 段有一项不公开的检查没过：<段首 60 字>…」，不带题号和答案；修改单的段级条目只来自文案腔、总结收尾、评价词堆叠三项检查，暗题落在别的题上时不进修改单，只照判、照落账本（2026-11-04 改正：以前这里写「照算硬伤」，和代码不符，审计 11-02 F03）。
   暗题的题号、题干、答案不出现在修改单、`/judge_draft` 的 profile / detail / plan / ledger_rows、`/banks` 与 MCP `list_banks` 的题号列表里。
   `judge_paras=on_fail`（默认）时篇级没硬伤也要把暗题逐段判一遍（暗题防的就是对着公开题库写、篇级全过的稿子）；`never` 一次段级调用都不发，暗题也不判。
