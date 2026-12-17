@@ -1,5 +1,7 @@
 # Jev 接手卡 · 2026-10-22
 
+> **已被取代**：下面是 10-22 的历史记录。现状见仓库根目录 [HANDOFF.md](../HANDOFF.md)。
+
 先读 [三仓总交接PR TV#215](https://github.com/TangVarie/truth-vault/pull/215) 的 docs/handoff-2026-10-22-next-owner.md；全局待办继续在TV OPEN-ITEMS。本轮Jev只修正交接和契约说明，没有新增服务代码或待发布实现。
 
 ## 当前状态与边界
