@@ -28,7 +28,7 @@ from typing import Any, Iterable, Mapping, Optional
 
 from .banks import INVALID_MISSING, INVALID_OUT_OF_VOCAB, Bank
 from .core import judge_note, judge_state, ledger_rows
-from .jev_client import JevClient
+from .jev_client import JevClient, JevError
 
 def _tikhub_base() -> str:
     return ((os.environ.get("TIKHUB_BASE_URL") or "").strip() or "https://api.tikhub.io").rstrip("/")
@@ -39,6 +39,9 @@ SEARCH_PATH = "/api/v1/xiaohongshu/app_v2/search_notes"
 DETAIL_PATH = "/api/v1/xiaohongshu/app_v2/get_image_note_detail"   # 官方文档：图文接口图文、视频笔记都能取到文字；视频接口只认视频
 USER_AGENT = "bywood-judge/0.1 (+https://github.com/TangVarie/JevforCoentent)"
 DETAIL_PROBE = 5           # 连着这么多篇取全文失败（接口报错或解析不出正文）→ 整次停，不再按篇白付费
+# 连着这么多篇 Jev 调用失败（JevError）或没判成（JevIncomplete）→ 整次停：密钥失效 / 限流 / 模型改名时不再把整趟搜索付完费才变红。
+# 任何一篇走完 _process_note（分诊拒绝 / 太短 / 入账本），或分诊判成之后才出别的错（取全文失败等），就清零。只会少花钱，不加任何调用。
+JEV_PROBE = 10
 # 同一篇连着这么多趟（算数的趟）取全文都「返回里找不到正文」（DetailUnparseable）→ 记进 seen（why = detail_unparseable），以后不再取（S-18）。
 # 算数的趟 = 这一趟至少取到一篇全文、且没有因连续 DETAIL_PROBE 篇取全文失败整次停（详情接口是好的，是这一篇自己取不到）；
 # 不算数的趟不加，也不因这一篇这趟没取到就清。清不看算不算数：这一篇哪一趟取到过一次全文（后面 Jev 没判成也算；同一趟先取到、
@@ -81,6 +84,10 @@ class DetailUnparseable(DetailFailed):
 
 class DetailEndpointDown(RuntimeError):
     pass
+
+
+class JevDown(RuntimeError):
+    """连续 JEV_PROBE 篇 Jev 调用失败或没判成：整次停（run_once 里收尾，一篇没入账本就记 systemic_failure）。"""
 
 
 class SearchUnparseable(RuntimeError):
@@ -750,8 +757,17 @@ def _app_session(root: Any) -> tuple[dict, str]:
     return {}, ""
 
 
+_SESSION_KEYS = ("search_id", "search_session_id")
+
+
+def _session_keys_at(obj: dict) -> dict:
+    """这一层 dict 里有值的 search_id / search_session_id（可能只有其中一个）。"""
+    return {k: str(obj[k]) for k in _SESSION_KEYS if isinstance(obj.get(k), (str, int)) and obj[k] not in ("", 0)}
+
+
 def _session_path(obj: Any, path: str = "", depth: int = 0) -> str:
-    """和 _find_session 走同一条路，回的是找到时那一层的键路径（只有键名和下标；像 id 的键名换成 <键>），报告里写「在哪找到的」。"""
+    """和 _find_session 走同一条路，回的是找到时那一层的键路径（只有键名和下标；像 id 的键名换成 <键>），报告里写「在哪找到的」。
+    同 _find_session：两个键在同一层凑齐才算找到，只有其中一个的那层不报（S-18）。"""
     if depth == 0:
         _, layer = _app_session(obj)
         if layer:
@@ -759,7 +775,7 @@ def _session_path(obj: Any, path: str = "", depth: int = 0) -> str:
     if depth > 5:
         return ""
     if isinstance(obj, dict):
-        if any(isinstance(obj.get(k), (str, int)) and obj[k] not in ("", 0) for k in ("search_id", "search_session_id")):
+        if len(_session_keys_at(obj)) == len(_SESSION_KEYS):
             return path or "(顶层)"
         for k, v in obj.items():
             name = _probe_key_name(k)   # 键名照骨架一样换占位：路径会打进公开的 Actions 日志（Codex on #53）
@@ -774,8 +790,24 @@ def _session_path(obj: Any, path: str = "", depth: int = 0) -> str:
     return ""
 
 
+def _half_session(obj: Any, depth: int = 0) -> bool:
+    """返回里有一层只有 search_id / search_session_id（或 app_v2 的 searchId / sessionId）其中一个、凑不成一对：
+    _find_session 当没拿到；这里只给 session_stats 的 half_pair 计数，S-18 核验时和「一个都没有」分开看。"""
+    if depth > 5:
+        return False
+    if isinstance(obj, dict):
+        camel = [k for k in ("searchId", "sessionId") if type(obj.get(k)) in (int, str) and obj[k] not in (0, "")]
+        if len(_session_keys_at(obj)) == 1 or len(camel) == 1:
+            return True
+        return any(_half_session(v, depth + 1) for v in obj.values())
+    if isinstance(obj, list):
+        return any(_half_session(v, depth + 1) for v in obj[:5])
+    return False
+
+
 def _find_session(obj: Any, depth: int = 0) -> dict:
-    """搜索返回里的翻页会话：TikHub 要求第 2 页起回传首页给的 search_id / search_session_id（官方 OpenAPI 的「翻页说明」）。"""
+    """搜索返回里的翻页会话：TikHub 要求第 2 页起回传首页给的 search_id / search_session_id（官方 OpenAPI 的「翻页说明」）。
+    两个键要在同一层凑齐才算（和 _app_session 一个口径）：只拿到半对就当没拿到，不然第 2 页带着不全的参数发出去必然失败（S-18）。"""
     if depth == 0:
         pair, _ = _app_session(obj)
         if pair:
@@ -783,8 +815,8 @@ def _find_session(obj: Any, depth: int = 0) -> dict:
     if depth > 5:
         return {}
     if isinstance(obj, dict):
-        got = {k: str(obj[k]) for k in ("search_id", "search_session_id") if isinstance(obj.get(k), (str, int)) and obj[k] not in ("", 0)}
-        if got:
+        got = _session_keys_at(obj)
+        if len(got) == len(_SESSION_KEYS):
             return got
         for v in obj.values():
             r = _find_session(v, depth + 1)
@@ -809,7 +841,8 @@ class TikHubClient:
         self.detail_samples: list = []     # 前 DETAIL_SAMPLES 份详情原始返回，进产物
         self.search_samples: list = []     # 前 SEARCH_SAMPLES 份「一条笔记都没认出来」的搜索返回（脱敏），进产物
         self.session_probes: list = []     # S-18：前 SESSION_PROBES 份「首页有笔记、却没找到翻页会话」的键名骨架，进产物
-        self.session_stats: dict = {"first_pages": 0, "found": 0, "found_at": ""}   # 有笔记的首页几次、其中拿到会话几次、在哪一层
+        # 有笔记的首页几次、其中拿到会话几次、在哪一层；half_pair = 没拿到的里面只找到半对（两个键缺一个）的次数
+        self.session_stats: dict = {"first_pages": 0, "found": 0, "found_at": "", "half_pair": 0}
         if not self.api_key and not mock:
             raise RuntimeError("没有 TIKHUB_API_KEY")
 
@@ -905,7 +938,10 @@ class TikHubClient:
         if found:
             st["found"] += 1
             st["found_at"] = st["found_at"] or _session_path(raw)
-        elif len(self.session_probes) < SESSION_PROBES:
+            return
+        if _half_session(raw):
+            st["half_pair"] = st.get("half_pair", 0) + 1
+        if len(self.session_probes) < SESSION_PROBES:
             self.session_probes.append({"page": 1, "sort_type": sort_type, "notes": n_notes, "skeleton": _key_skeleton(raw)})
 
     def _keep_search_sample(self, keyword: str, page: int, sort_type: str, raw: Any) -> None:
@@ -1100,7 +1136,8 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
         例外：取全文返回里找不到正文的，同一趟换个关键词再碰到不再取；连续 DETAIL_GIVE_UP_RUNS 个算数的趟都这样就记进 seen
         （算数 = 这一趟取到过至少一篇全文、且没被 DETAIL_PROBE 整次停；取到过一次全文或进了 seen 就清零，算不算数都清；规则见 _settle_detail_fail）。
       · dry_run 不写 seen、不调 Jev、不取全文，只数候选。
-      · 每次 / 每月上限到了整个品类停搜（不再逐页付费）；预算到了整次运行停。
+      · 每次 / 每月上限到了整个品类停搜（不再逐页付费）；预算到了整次运行停；连续 JEV_PROBE 篇 Jev 失败或没判成也整次停
+        （JevDown：一篇都没入账本就记 systemic_failure、job 红）。
       · 单条笔记或单页搜索的异常记进 rep.errors 继续跑；意外异常也不丢产物，写进 stopped_reason。"""
     rep = RunReport(
         started=datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -1121,9 +1158,10 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
         stats["errors"] += 1
 
     detail_streak = 0                                   # 连续取全文失败的篇数；有一篇取到就清零
+    jev_streak = 0                                      # 连续 Jev 失败 / 没判成的篇数；有一篇分诊判成就清零（JEV_PROBE）
     unparseable: dict = {}                              # 这一趟取全文返回里找不到正文的：note_id → {cat, kw}
     fetched_ok: set = set()                             # 这一趟取到过全文、之后出错没进 seen 的（Jev 没判成 / 报错）：清掉 detail_fail
-    endpoint_down = False
+    endpoint_down = jev_down = False
     try:
         for cat in cfg.get("categories") or []:
             name = cat["name"]
@@ -1186,7 +1224,15 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
                                 elif rep.fetched > fetched_before:
                                     detail_streak = 0                       # 全文取到了、是后面 Jev 没判成：详情接口是好的
                                     fetched_ok.add(n["note_id"])            # 这一篇正文取得到：detail_fail 的连续断了
+                                if isinstance(exc, (JevError, JevIncomplete)):
+                                    jev_streak += 1
+                                    if jev_streak >= JEV_PROBE:
+                                        raise JevDown(f"连续 {JEV_PROBE} 篇 Jev 调用失败或没判成（密钥失效、限流或模型改名），整次停；"
+                                                      f"最后一篇：{type(exc).__name__}: {str(exc)[:200]}")
+                                elif isinstance(exc, DetailFailed) or rep.fetched > fetched_before:
+                                    jev_streak = 0                          # 走到了取全文 = 分诊判成了：Jev 是好的
                                 continue
+                            jev_streak = 0
                             seen[n["note_id"]] = {"cat": name, "kw": kw, "at": rep.started, "kept": outcome == "kept", "why": outcome}
                             if outcome != "triage_reject":
                                 detail_streak = 0
@@ -1208,6 +1254,8 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
         rep.stopped_reason = str(exc); endpoint_down = True
         if rep.fetched == 0:                            # 一篇全文都没取到才算系统性故障（job 红）；中途断掉只告警，已取到的照常入库
             rep.systemic_failure = str(exc)
+    except JevDown as exc:
+        rep.stopped_reason = str(exc); jev_down = True   # 是否记 systemic_failure 见函数末尾
     except Exception as exc:  # noqa: BLE001 — 意外异常也要把已花钱拿到的产物和 state 写出去
         rep.stopped_reason = f"异常中止：{type(exc).__name__}: {exc}"
     rep.detail_unparseable = len(unparseable)
@@ -1247,6 +1295,8 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
                                                         f"（原始返回见产物 search_samples）")
     elif rep.processed and rep.note_errors == rep.processed:
         rep.systemic_failure = rep.systemic_failure or f"{rep.processed} 条笔记的分诊 / 取全文 / 打标全部失败：Jev 或 TikHub 详情接口不可用"
+    if jev_down and rep.judged == 0:                    # Jev 连续失败整次停、一篇都没入账本：系统性故障（job 红）；中途断掉只告警，已判完的照常入库
+        rep.systemic_failure = rep.systemic_failure or rep.stopped_reason
     return rep
 
 
@@ -1773,6 +1823,7 @@ def render_report(rep: RunReport, cfg: dict) -> str:
     if ss.get("first_pages"):
         L += ["", f"翻页会话（S-18）：有笔记的首页 {ss['first_pages']} 次，其中拿到 search_id / search_session_id {ss.get('found', 0)} 次"
                   + (f"（在 {ss['found_at']} 那一层）" if ss.get("found_at") else "")
+                  + (f"；没拿到的里面 {ss['half_pair']} 次只找到半对（两个键缺一个，当没拿到、不翻页）" if ss.get("half_pair") else "")
                   + ("；没拿到的那份返回只留了键名骨架，见产物 session_probes。" if rep.session_probes else "。")]
     if rep.detail_unparseable:
         L += ["", f"取全文返回里找不到正文 {rep.detail_unparseable} 篇（同一趟再碰到不再取）；其中连续 {DETAIL_GIVE_UP_RUNS} 趟都这样、"
