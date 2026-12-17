@@ -37,7 +37,8 @@
     }
     返回 passed / profile / hard_fails / unjudged / ambiguous / para_stats / plan（修改单）/ recorded（未过闸二只记录的目标题）/
     detail / policy / 账本行。暗题（judge/hidden.py）不出现在 profile / detail / plan 等任何字段里；账本行照带全部题，调用方不得转给写手。
-    subject_type 只能是 aw_version / ssll_sample（一篇稿子一定按未发布稿过数据出境）。judge_paras = on_fail 时篇级没有硬伤也会判暗题；
+    subject_type 只能是 aw_version / ssll_sample（一篇稿子一定按未发布稿过数据出境）。judge_paras = on_fail 时篇级没有硬伤也会判暗题
+    （write=false 且这季暗题都不在修改单的段级检查里时不判：结果不进账本、也不给写手看，判了只花钱）；
     段级结果（subject_id = <稿 id>:p<N>）与篇级一起落账本。
 
   POST /compile_rules   （写作台的自由文本规则 → 写后检查；只认管理 key；2026-10-20，逻辑在 judge/rules.py）
@@ -512,7 +513,7 @@ def judge_draft(req: DraftRequest, role: str = Depends(require_any_key)):
         hidden = all_hidden(ds.loaded)
         dj = _judge_draft(client, {"title": req.title, "body": req.body}, fq=ds.fq, platform=ds.platform, project=ds.project,
                           human=ds.human, judge_paras=req.judge_paras, hard_rules=ds.hard, subject_id=req.subject_id,
-                          subject_type=req.subject_type, hidden=hidden)
+                          subject_type=req.subject_type, hidden=hidden, record_hidden=req.write)
     except JevError as exc:
         raise HTTPException(502, f"Jev 调用失败：{exc}")
     recorded: list = []

@@ -286,10 +286,12 @@ def project_hard_rules(brief: dict, name: str = "project") -> dict:
 def judge_draft(client: JevClient, draft: dict, *, fq: Optional[Bank] = None, platform: Optional[Bank] = None,
                 project: Optional[Bank] = None, human: Optional[Bank] = None, judge_paras: str = "on_fail",
                 hard_rules: Optional[dict] = None, subject_id: str = "draft", subject_type: str = "aw_version",
-                hidden: Optional[set] = None) -> DraftJudgement:
+                hidden: Optional[set] = None, record_hidden: bool = True) -> DraftJudgement:
     """draft = {"title": str, "body": str}。hard_rules = {(bank_name, qid): 期望答案}，答案不等于期望即硬伤。
     judge_paras: always / on_fail（篇级没硬伤时只判暗题）/ never。subject_id 落账本时用（写作台传 versions.id）；
-    段级用 subject_id:pN，结果放在 para_results，HTTP 写库时一并落账本（暗题的答案只在账本里，不在任何给写手看的字段里）。"""
+    段级用 subject_id:pN，结果放在 para_results，HTTP 写库时一并落账本（暗题的答案只在账本里，不在任何给写手看的字段里）。
+    record_hidden：这次的结果会不会落账本（HTTP 传 req.write）。False 且暗题里没有修改单段级检查的题（PARA_PLAN_QIDS）时，
+    on_fail 不再「只判暗题」：那批段级调用既不进账本、也不出现在任何给写手看的字段里，只花钱占预算（D-234）。"""
     dj = DraftJudgement()
     title, body = draft.get("title") or "", draft.get("body") or ""
     raw = (f"标题：{title}\n正文：{body}") if title else body
@@ -354,6 +356,8 @@ def judge_draft(client: JevClient, draft: dict, *, fq: Optional[Bank] = None, pl
                 dj.hard_fails.append((bname, qid, it["answer"], it.get("p"), it.get("evidence")))
     # 段级：always 全判；on_fail 篇级有硬伤才全判，没有硬伤也要把暗题判一遍 —— 暗题防的正是「对着公开题库写、
     # 篇级全过」的稿子，只在不过时才问就等于从来不问；never = 调用方明确不要段级调用（写作台 8 秒预算内用它），暗题也不判。
+    # 不落账本（record_hidden=False，写手工具那条 write=false）时，「只判暗题」唯一的出口是修改单的段级检查：
+    # 这季暗题一道都不在 PARA_PLAN_QIDS 里就不发这批调用（对外视图本来就报 para_mode=none，输出不变，只少 calls / usage）。
     hidden_h = set()
     if human is not None:
         if hidden is None:
@@ -361,7 +365,8 @@ def judge_draft(client: JevClient, draft: dict, *, fq: Optional[Bank] = None, pl
             hidden = hidden_ids(human.name, human.ids())
         hidden_h = set(hidden) & set(human.ids())
     run_all = judge_paras == "always" or (judge_paras == "on_fail" and bool(dj.hard_fails))
-    hidden_only = not run_all and judge_paras == "on_fail" and bool(hidden_h)
+    hidden_only = (not run_all and judge_paras == "on_fail" and bool(hidden_h)
+                   and (record_hidden or bool(hidden_h & set(PARA_PLAN_QIDS))))
     if human is not None and (run_all or hidden_only):
         dj.para_mode = "all" if run_all else "hidden_only"
         paras = _para_split(body)
@@ -405,6 +410,9 @@ def para_stats(para_items: list) -> dict:
 
 
 HIDDEN_INSTRUCTION = "有一项不公开的检查没过"
+# 修改单（repair_plan）逐段检查的题，按这个顺序出条目；judge_draft 用同一份判断「不落账本时只判暗题还有没有出口」。
+# 新加段级检查要加进这里（repair_plan 只按这份清单取检查），两边才不会漂移。
+PARA_PLAN_QIDS = ("para_register", "para_summary_close", "para_adjective_pile")
 PARA_FIELDS_BY_QID = {"para_register": ("register",), "para_function": ("function", "no_product_share", "first_product_para"),
                       "para_friction": ("has_friction",), "para_summary_close": ("summary_close_paras",),
                       "para_adjective_pile": ("adjective_pile_paras",)}
@@ -499,13 +507,14 @@ def repair_plan(dj: DraftJudgement, banks: dict, validated: Optional[set] = None
                          instruction=f"「{q.ask}」现在是「{now}」，目标是「{want}」" + (f"：{definition}" if definition else "")))
     for p in dj.para_items:
         it = p["items"]
-        checks = (("para_register", it.get("para_register", {}).get("answer") == "文案腔", "文案腔", "随手口语/认真分享",
-                   f"第 {p['idx']} 段读起来像文案（{it.get('para_register', {}).get('p')}）：{p['text'][:60]}…"),
-                  ("para_summary_close", it.get("para_summary_close", {}).get("answer") == "是", "是", "否",
-                   f"第 {p['idx']} 段以总结或升华收尾，去掉最后那句归纳。"),
-                  ("para_adjective_pile", it.get("para_adjective_pile", {}).get("answer") == "是", "是", "否",
-                   f"第 {p['idx']} 段有评价词堆叠，留一个、带上具体所指。"))
-        for qid, hit, now, want, instr in checks:
+        checks = {"para_register": (it.get("para_register", {}).get("answer") == "文案腔", "文案腔", "随手口语/认真分享",
+                                    f"第 {p['idx']} 段读起来像文案（{it.get('para_register', {}).get('p')}）：{p['text'][:60]}…"),
+                  "para_summary_close": (it.get("para_summary_close", {}).get("answer") == "是", "是", "否",
+                                         f"第 {p['idx']} 段以总结或升华收尾，去掉最后那句归纳。"),
+                  "para_adjective_pile": (it.get("para_adjective_pile", {}).get("answer") == "是", "是", "否",
+                                          f"第 {p['idx']} 段有评价词堆叠，留一个、带上具体所指。")}
+        for qid in PARA_PLAN_QIDS:
+            hit, now, want, instr = checks[qid]
             if not hit:
                 continue
             if qid in hidden:
