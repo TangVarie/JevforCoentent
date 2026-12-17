@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import random
@@ -121,13 +122,14 @@ class JevClient:
                     time.sleep(_retry_wait(exc.headers, attempt))
                     continue
                 raise JevError(_explain_http(exc.code, text)) from exc
-            except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError) as exc:
+            except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, http.client.HTTPException) as exc:
+                # HTTPException：返回读到一半连接断了（IncompleteRead 等），和超时一样退避重试，不变成裸 500
                 last = f"连不上 Jev：{getattr(exc, 'reason', exc)}"
                 if attempt < self.retries:
                     time.sleep(_retry_wait(None, attempt))
                     continue
                 raise JevError(last) from exc
-            except json.JSONDecodeError as exc:
+            except (json.JSONDecodeError, UnicodeDecodeError) as exc:
                 raise JevError("Jev 返回的不是 JSON") from exc
         raise JevError(last)
 
