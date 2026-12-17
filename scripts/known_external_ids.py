@@ -131,7 +131,8 @@ def main(argv: list) -> int:
     done, short = complete_ids(ids, counts, need)
     out.write_text("\n".join(done) + ("\n" if done else ""), encoding="utf-8")
     print(f"已入库的外部笔记 {len(ids)} 篇，账本写齐（判成 ≥{need} 道 fq 题）的 {len(done)} 篇 → {out}；没写齐的 {len(short)} 篇下周重抓重判")
-    if short:
+    if short and os.environ.get("GITHUB_ACTIONS") != "true":
+        # 公开仓的 Actions 日志不打 note_id，只打个数（同 TV check_public_log 的口径）；本机照旧列前几篇
         print("  没写齐的前几篇:", ", ".join(short[:8]))
     return 0
 
