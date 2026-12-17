@@ -4,10 +4,10 @@
 
   python3 scripts/external_corpus.py --dry-run                     # 只算要花多少钱、搜多少页，不联网
   python3 scripts/external_corpus.py --probe --keyword 戒烟          # 花 1 次请求看原始返回，钉字段
-  python3 scripts/external_corpus.py --out out/report.md --sql out/answers.sql --notes-sql out/external_notes.sql --rows out/rows.json
+  python3 scripts/external_corpus.py --out out/report.md --summary out/summary.md --sql out/answers.sql --notes-sql out/external_notes.sql --rows out/rows.json
   python3 scripts/external_corpus.py --mock ...                    # 假供应商 + 假 Jev，跑通流程；state 默认落到临时目录，不碰仓里的
 
-产物：运行报告（md）、账本 SQL（note_feature_answers，subject_type = external_note，run_tag = external）、
+产物：运行报告（md；--summary 另出不列笔记 id 的公开版）、账本 SQL（note_feature_answers，subject_type = external_note，run_tag = external）、
 外部笔记表 SQL（truth_vault.external_notes，migrations/notes_v1_18）、rows.json（两张表的行，给 scripts/apply_rows.py 经 PostgREST 写库）、
 state/external_corpus_state.json（去重、月度计数、取不到正文的趟数 detail_fail）。
 定时：.github/workflows/external-corpus.yml 每周一、周四各跑一次；改频率改 cron，改量级改 config。
@@ -116,6 +116,7 @@ def main(argv: list[str] | None = None):
     ap.add_argument("--account-delta", action="append", default=[], help="共享供应商账户余额差：provider:delta[:currency]（只计一次）")
     ap.add_argument("--fx-cny-per-usd", type=float, default=None, help="跨币种对账时的显式参考汇率（如 7.2），未提供时分币种独立列示")
     ap.add_argument("--rows", help="两张表的行写成 JSON（{run_id, external_notes, answers}），给 scripts/apply_rows.py 经 PostgREST 写库")
+    ap.add_argument("--summary", help="公开版运行报告（计数和出错原因，不列笔记 id，本来就不带作者、user_id、正文）：workflow 只把它当公开产物上传")
     ap.add_argument("--known-ids", help="已在账本里的 external note_id 列表文件（一行一个），用于去重")
     ap.add_argument("--deadline-min", type=float, default=DEADLINE_MIN,
                     help=f"这次运行自己的截止时间（分钟，从开跑算，默认 {DEADLINE_MIN:g}；≤0 不设）：到点整次停，产物和 state 照常写出")
@@ -179,9 +180,14 @@ def main(argv: list[str] | None = None):
         save_state(state_path, state)
     run_id = "ext-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
     report = render_report(rep, cfg)
+    public_report = render_report(rep, cfg, public=True)
     if args.out:
         Path(args.out).write_text(report, encoding="utf-8")
-    print(report)
+    if args.summary:
+        Path(args.summary).write_text(public_report, encoding="utf-8")
+    # 公开仓的 Actions 日志不列第三方笔记 id（D-234，同 known_external_ids / TV check_public_log 口径）：打公开版；
+    # 完整版只写 --out（本机排查用）。本机照旧打完整版。
+    print(public_report if os.environ.get("GITHUB_ACTIONS") == "true" else report)
     spend_ledger = rep.spend_ledger(cfg)
     if args.ledger:
         Path(args.ledger).write_text(json.dumps(spend_ledger, ensure_ascii=False, indent=1), encoding="utf-8")

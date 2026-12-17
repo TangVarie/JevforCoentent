@@ -1805,7 +1805,10 @@ def render_reconciliation_report(reconciled: Mapping[str, Any]) -> str:
     return "\n".join(L)
 
 
-def render_report(rep: RunReport, cfg: dict) -> str:
+def render_report(rep: RunReport, cfg: dict, public: bool = False) -> str:
+    """运行报告（md）。public=True 是公开版：出错列表不列笔记 id（原因里碰巧带的也换成 <note_id>），只留搜索位置和出错原因；
+    给公开仓的 Actions 日志和公开产物用（2026-12-17，D-234 ROC1.0 审查，同 known_external_ids / TV check_public_log 口径）。
+    报告本来就不带作者昵称、user_id 和正文；完整版（带 id）只写本机的 --out。"""
     vals = _resolved_report_ledger_values(rep, cfg)
     cur = vals["currency"]
     cur_label = _currency_label(cur)
@@ -1847,7 +1850,14 @@ def render_report(rep: RunReport, cfg: dict) -> str:
         head = ("出错的（不进 seen，下次会再看）：" if not given_up else
                 f"出错的（标了「已记进 seen」的 {len(given_up)} 篇是连续 {DETAIL_GIVE_UP_RUNS} 趟取全文找不到正文、这一趟记进 seen 以后不再取的；"
                 f"其余不进 seen，下次会再看）：")
-        L += ["", head, ""] + [f"- {w}: {e}" + ("（已记进 seen，以后不再取）" if w in given_up else "") for w, e in rep.errors[:50]]
+
+        def err_line(w: str, e: str) -> str:
+            tail = "（已记进 seen，以后不再取）" if w in given_up else ""
+            if public and not w.startswith("search "):          # 笔记那一类的 where 是 note_id；搜索那一类是 config 里的关键词，公开
+                return f"- （一篇笔记）: {e.replace(w, '<note_id>') if w else e}{tail}"
+            return f"- {w}: {e}{tail}"
+
+        L += ["", head, ""] + [err_line(w, e) for w, e in rep.errors[:50]]
         if len(rep.errors) > 50:
             L.append(f"- …还有 {len(rep.errors) - 50} 条")
     if rep.kept_notes:
