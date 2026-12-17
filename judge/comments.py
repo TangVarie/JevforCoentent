@@ -1,16 +1,20 @@
 # -*- coding: utf-8 -*-
-"""评论生产回路：和 loop.py 同构，对象从「一篇稿子」换成「一条评论」和「一组评论」。
+"""评论的判定回路：和 loop.py 同构，对象从「一篇稿子」换成「一条评论」和「一组评论」。
+
+生产（judge/comment_api.py、judge/mcp_server.py）只用 Slot / slots_from_brief / fill_for / judge_comment / comment_repair_plan /
+judge_thread / thread_repair_plan（脚本另用 comment_state）。best_of_k_comment / repair_comment / produce_comments 是离线示例，
+服务端、写作台、三省六部都不调用（只有测试在用）：生产上没有 best-of-k 的 Jev 成本，服务端也不自动改评论。
 
   写前  Slot · default_slots()             评论位：这一位要做什么（提问 / 补充经验 / 贴主回复答疑 …）、能不能点名、
                                            要不要接住帖子、读者从它那里要拿到什么。位就是目标画像；判定端和生成端用同一套定义。
-  写中  best_of_k_comment()                生成端出 k 条候选，逐条判（读者侧 7 题 + 运营侧 2 题），按硬伤数排序取一条。
-  写后  judge_comment() → comment_repair_plan() → repair_comment()
+  写中  best_of_k_comment()【离线示例】    生成端出 k 条候选，逐条判（读者侧 7 题 + 运营侧 2 题），按硬伤数排序取一条。
+  写后  judge_comment() → comment_repair_plan() → repair_comment()【repair_comment 是离线示例】
                                            修改单每条 = 题号 + 现在的答案与概率 + 要改成什么 + 那个选项的定义。改由生成端做。
   成组  judge_thread() · thread_repair_plan()
                                            一组评论选定后整体过评论区 4 题（夸的比例 / 同一句式 / 有没有摩擦 / 整体像不像安排的），
                                            四题任一不过就指出哪一位要换、为什么（docs/01 §4「不过就换位」，摩擦那题也算）；代码另算点名条数。
                                            换谁都修不了的（问题出在评论位配置本身）不换位，只在修改单里写明，不白烧轮次。
-  整条  produce_comments()                 逐位 best-of-k + 修补 → 成组判 → 换位重出 → 返回评论组、每条画像、评论区画像、轨迹。
+  整条  produce_comments()【离线示例】     逐位 best-of-k + 修补 → 成组判 → 换位重出 → 返回评论组、每条画像、评论区画像、轨迹。
 
 生成端可插拔（同 loop.Generator：prompt, n → [text]）；每一位的生成 prompt 由调用方的 prompt_for(post, slot) 给。
 本模块不写字，只判、只出修改单。评论可自然点出品牌，经验和答疑位可采用有素材依据的亲历、评价或推荐，不要求每条都点名。

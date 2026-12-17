@@ -1,12 +1,16 @@
 # -*- coding: utf-8 -*-
-"""生产回路：Jev 参与写作的三个点（写前 · 写中 · 写后），这才是「Jev 进生产流程」的部分。
+"""稿子的判定回路：Jev 参与写作的三个点（写前 · 写中 · 写后）。
+
+生产 HTTP（judge/api.py、judge/draft.py、judge/rules.py）只用 compile_project_bank / project_hard_rules / judge_draft / repair_plan /
+redact，以及 AnthropicCompatGenerator（/compile_rules 编译规则用）。best_of_k / repair / repair_prompt / produce / EchoGenerator
+是离线示例，服务端、写作台、三省六部都不调用（只有测试在用）：生产上没有 best-of-k 的 Jev 成本，服务端也不自动修稿。
 
   写前  compile_project_bank(brief)      把 brief 编译成项目层题库：意图清单 → 「这段承担哪个意图（含无）」；
                                          能写成闭集的 P0 硬约束 → 是非题。生成端和判定端用同一套定义。
-  写中  best_of_k(...)                   便宜模型出 k 个候选，逐个判，按硬伤数 + 目标分布距离选一个。
+  写中  best_of_k(...)【离线示例】       便宜模型出 k 个候选，逐个判，按硬伤数 + 目标分布距离选一个。
   写后  judge_draft(...) → repair_plan   篇级判（fq + 平台 + 项目题库）→ 不过再判段（人感题库）→ 修改指令 =
-        repair(...)                      题号 + 概率 + 证据句 + 那道题的定义；改由便宜模型只改指定的句子，再判，直到过或预算用完。
-  整条  produce(...)                     把上面串起来，返回终稿 + 每一步的判定轨迹（trail）+ 篇级画像（profile）。
+        repair(...)【离线示例】          题号 + 概率 + 证据句 + 那道题的定义；改由便宜模型只改指定的句子，再判，直到过或预算用完。
+  整条  produce(...)【离线示例】         把上面串起来，返回终稿 + 每一步的判定轨迹（trail）+ 篇级画像（profile）。
 
 生成端是可插拔的：任何「prompt → 文本」的可调用对象都行（Anthropic 兼容端点 / OpenAI 兼容端点 / 本地函数）。
 本模块不写字；所有文字改动都由生成端做，Jev 只判。
