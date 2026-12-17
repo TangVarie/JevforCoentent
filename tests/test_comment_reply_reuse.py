@@ -472,6 +472,39 @@ def test_draft_judgement_hidden_banks_and_auth_counters_stay_isolated(keyed_env)
         A._reset_auth_counts_for_tests()
 
 
+def test_health_reports_comment_reply_cache_counts_without_key_material(keyed_env, monkeypatch):
+    """/health 回显评论原答缓存的纯计数（#60）：同一单条请求打两次，第二次 0 次上游调用、hits 记 2（读者侧 + 运营侧各一次）；
+    只有个数，不含任何 key 或正文；统计函数出错时 /health 照样 200。响应里的 calls / usage 口径不动（见上面逐字一致的用例）。"""
+    client, calls = keyed_env
+    hdrs = {"X-Judge-Key": WRITER_A}
+    req_json = {**SYNTH_POST, "text": "合成评论：只在这条用例里出现的一句话？", "slot": SYNTH_SLOT}
+
+    calls.clear()
+    assert client.post("/comment_repair_plan_for", headers=hdrs, json=req_json).status_code == 200
+    assert len(calls) == 2
+    calls.clear()
+    assert client.post("/comment_repair_plan_for", headers=hdrs, json=req_json).status_code == 200
+    assert len(calls) == 0
+
+    h = client.get("/health")
+    assert h.status_code == 200, h.text
+    stats = h.json()["comment_reply_cache"]
+    assert stats == CA.comment_reply_cache_stats()
+    assert stats["hits"] == 2 and stats["misses"] == 2 and stats["stores"] == 2
+    assert all(isinstance(v, int) for v in stats.values())
+    serialized = json.dumps(h.json(), ensure_ascii=False)
+    for leak in (WRITER_A, WRITER_B, ADMIN_KEY, req_json["text"], SYNTH_POST["post_title"]):
+        assert leak not in serialized
+
+    def boom():
+        raise RuntimeError("stats broken")
+
+    monkeypatch.setattr(CA, "comment_reply_cache_stats", boom)
+    h2 = client.get("/health")
+    assert h2.status_code == 200 and h2.json()["ok"] is True
+    assert h2.json()["comment_reply_cache"] == {"cache_error": "RuntimeError"}
+
+
 def test_out_of_vocab_nan_probability_and_rollback_clear(monkeypatch, synth_policy):
     """越界/NaN 概率（out_of_vocab）绝不缓存；clear_comment_reply_cache 或 ttl_sec=0 可立即无损撤回到原调用。"""
     monkeypatch.setenv("JUDGE_API_KEY", ADMIN_KEY)
