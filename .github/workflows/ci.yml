@@ -1,5 +1,7 @@
 name: ci
 on: [push, pull_request]
+permissions:
+  contents: read   # 只 checkout 和跑测试；TV 出处核对从公开仓匿名取，不用令牌
 jobs:
   test:
     runs-on: ubuntu-latest

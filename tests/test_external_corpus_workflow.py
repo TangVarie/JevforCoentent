@@ -6,7 +6,8 @@
   · 写库步带 continue-on-error —— run 步在写库前已 save_state，写库失败而 job 绿 = actions/cache 把 seen-but-unwritten
     的 state 存下来，账本没这批、known_ids 也没有，下周按 seen 跳过：那一周静默丢；
   · 定时跑在整点 —— GitHub 整点队列漂得最厉害；
-  · 没有 concurrency 组 —— 手动触发撞上定时跑，两个 run 各恢复同一份 state、各花一遍钱、后存的 cache 盖掉先存的。
+  · 没有 concurrency 组 —— 手动触发撞上定时跑，两个 run 各恢复同一份 state、各花一遍钱、后存的 cache 盖掉先存的；
+  · 密钥挂在 job 级（pip install 那步也看得到）、dry_run / fresh_state 是自由文本（填 yes / 是 就真跑付费抓取）—— 2026-12-17 ROC1.0 审查。
 """
 from __future__ import annotations
 
@@ -42,8 +43,8 @@ def test_db_secrets_checked_before_any_paid_call():
     assert not step.get("continue-on-error"), "密钥检查不能 continue-on-error：缺密钥就该红"
     cond = str(step.get("if", ""))
     assert "always()" not in cond and "dry_run" in cond, "只在 dry_run 时跳过（dry_run 不联网、不写库）"
-    env = _doc()["jobs"]["crawl"]["env"]
-    assert {"SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"} <= set(env), "密钥要在 job 级 env 里，检查那一步才看得到"
+    env = step.get("env") or {}
+    assert {"SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"} <= set(env), "写库密钥要挂在检查那一步的 env 上，它才看得到"
 
 
 def test_db_write_failure_must_make_the_job_red():
@@ -78,3 +79,33 @@ def test_single_flight_concurrency_group():
     conc = d.get("concurrency")
     assert isinstance(conc, dict) and conc.get("group") == "external-corpus", "要有 concurrency 组：手动触发撞上定时跑不能并行"
     assert conc.get("cancel-in-progress") is False, "排队等，不打断在飞的那次（它已经花了钱）"
+
+
+def _step_by_run(fragment: str) -> dict:
+    hits = [s for s in _doc()["jobs"]["crawl"]["steps"] if fragment in str(s.get("run", ""))]
+    assert len(hits) == 1, f"应该恰有一步的 run 含 {fragment!r}"
+    return hits[0]
+
+
+def test_secrets_only_on_the_steps_that_use_them():
+    """密钥不挂 job 级：pip install 那步一把都看不到（依赖只写了下限，被劫持的传递依赖在安装阶段就能读 env）。"""
+    job = _doc()["jobs"]["crawl"]
+    assert "secrets." not in str(job.get("env") or {}), "job 级 env 不能放密钥"
+    pip = _step_by_run("pip install")
+    assert "secrets." not in str(pip.get("env") or {})
+    db = {"SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"}
+    paid = {"TIKHUB_API_KEY", "TYPESAFE_API_KEY"}
+    assert set(_step_by_run("known_external_ids.py").get("env") or {}) == db
+    assert set(_step_by_run("--known-ids state/known_ids.txt").get("env") or {}) == paid, "抓取 + 判定只要 TikHub 和 Jev 两把，不要写库密钥"
+    assert set(_write_step().get("env") or {}) == db
+    assert not _step_by_run("external_corpus.py --dry-run").get("env"), "dry run 不联网，一把密钥都不给"
+
+
+def test_manual_switches_are_booleans_and_token_is_read_only():
+    d = _doc()
+    on = d[True] if True in d else d["on"]
+    inputs = on["workflow_dispatch"]["inputs"]
+    for name in ("dry_run", "fresh_state"):
+        assert inputs[name].get("type") == "boolean" and inputs[name].get("default") is False, (
+            f"{name} 要是布尔输入：自由文本填 yes / 是 都不等于 true，会真跑付费抓取")
+    assert d.get("permissions") == {"contents": "read"}, "GITHUB_TOKEN 只给读权限"

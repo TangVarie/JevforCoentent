@@ -24,10 +24,6 @@ jobs:
   eval:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      TYPESAFE_API_KEY: ${{ inputs.mode == 'run' && secrets.TYPESAFE_API_KEY || '' }}
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - name: Confirm
         if: inputs.confirm != 'D-112'
@@ -41,6 +37,10 @@ jobs:
         run: pip install -q -r requirements.txt requests
       - name: Evaluate
         env:
+          # secrets only on this step (the Install step's pip cannot see them)
+          TYPESAFE_API_KEY: ${{ inputs.mode == 'run' && secrets.TYPESAFE_API_KEY || '' }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           # only the run mode gets a token: the evaluator creates the claim tag right before the first model call
           # (atomic, durable, re-runs included); an existing tag or any API error refuses with zero model calls
           GITHUB_TOKEN: ${{ inputs.mode == 'run' && github.token || '' }}
