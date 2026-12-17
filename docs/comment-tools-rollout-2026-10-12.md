@@ -18,13 +18,13 @@
 > - 10-16 07:15 UTC 生产开关已开，经写作台用真实写手 key 核过两个端点（单条通过、整组里的背书送复核）。出问题就把开关改回 0：两个端点立即 503，写作台如实回「没判成」。
 > - 历史回填（J-02）读者侧已换 v0.6；内部 stdio 工具仍用 v0.4。
 
-> **当前阶段更新（2026-10-15）见 [收尾结论](comment-line-closeout-2026-10-15.md)及[HANDOFF](../HANDOFF.md)**：人员40条已返回；C3和获此次许可的C4均完成验证，C4新40与AI参考225/280，未达预注册标准，暂不推广。工程及本地合成接口验证完成；生产评论关闭、无shadow/primary，下文早期阶段快照保留追溯。
+> **2026-10-15 阶段结论见 [收尾结论](comment-line-closeout-2026-10-15.md)**：人员40条已返回；C3和获此次许可的C4均完成验证，C4新40与AI参考225/280，未达预注册标准。次日（10-16）owner 按上面 D-112 的口径验收、生产开关已开；下文是 10-12 的早期快照，保留追溯。
 
 两个候选评论接口已实现：`POST /comment_repair_plan_for`（帖子 + 单条评论 + slot 目标画像）和 `POST /judge_thread`（帖子 + 1..20 条评论，可带每条 slot）。单条/整组使用同一slot角色（贴主回复不会在整组误标读者位）。两者接受管理 key 或受限 writer key；均只读、不入稿件库、不回账本行。额外的 write / published 参数直接 422，候选评论固定按未发布内容检查出境；未清出的处方药项目 403、一次 Jev 调用也不发。
 
 `passed=true` 必须同时满足有效答案、单条/整组硬伤均通过、无人工复核项。门槛题缺答或歧义不能靠通过其他题掩盖。先判单条再判整组；整组缺 slot 时可给画像但不能假装已定位应换的评论位。正文最多展示前 600 字，自动要点只从同一段提取；显式 points 必须由真实正文/brief 提供。
 
-**默认关闭**：`JUDGE_COMMENT_TOOLS_ENABLED` 未设为 `1` 时返回 503；`/health.comment_tools_enabled` 回显布尔。J-03 完成之前不打开。单条歧义进复核，运营题「其他」也按原题库的 unclear_labels 进复核；不能因概率高就宣称通过。候选评论仍不替代医疗/平台合规审核，模型不能验证亲历是否属实。
+**开关**：`JUDGE_COMMENT_TOOLS_ENABLED` 未设为 `1` 时返回 503；`/health.comment_tools_enabled` 回显布尔。生产 10-16 起已开（按 D-112 验收，见文首；不是等下文 J-03 的 100 条金标准）。单条歧义进复核，运营题「其他」也按原题库的 unclear_labels 进复核；不能因概率高就宣称通过。候选评论仍不替代医疗/平台合规审核，模型不能验证亲历是否属实。
 
 ## 人工金标准
 
@@ -52,7 +52,7 @@ python scripts/backfill_comments.py --input inputs.json --limit 100 --run-tag sh
 
 正式 primary 回填需人工验收记录 `--acceptance acceptance.json`，内容至少包含 accepted=true、sample_count>=100、两位不同的 independent_annotators、arbitration_artifact、evaluation_artifact、accepted_by 和 bank_sha256（两个题库名到当前摘要的映射）。CLI 校验记录的完整性和题库摘要；记录由 owner 完成真实验收后保存，它不能代替标注/仲裁/模型误差评估。当前 workflow 只提供 shadow 路径。若修改定义，需升版、重新标金标准与验收。
 
-## 发布顺序
+## 发布顺序（10-12 的计划；实际第 3 步 10-16 按 D-112 执行，见文首）
 
 1. 合入 Jev 和 autowriter 工程，评论接口保持关闭；MCP 阻塞和跨项目防护可独立发布。
 2. 人工100条独立标注、仲裁，跑模型对照并审查逐题误差和危险漏报，保存验收记录。

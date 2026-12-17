@@ -99,8 +99,6 @@ def revendor(tv_root: Path, rev: str = "origin/main", jev_root: Path = ROOT, all
     for jev, (tv, sha) in new_pins.items():
         mark = "变了" if jev in changed else "没变"
         print(f"  {jev} ← TV {tv}  {pins[jev][1][:12]} → {sha[:12]}  {mark}")
-    if "migrations/notes_v1_18_external_notes.sql" in changed:
-        print("  notes_v1_18 变了：tests/test_tv_vendor_alignment.py 里等它的 xfail 会转 XPASS 变红，按那条的说明删掉 xfail 标记")
     print("下一步：python -m pytest -q；TV_ROOT=<TV> python -m pytest -q tests/test_tv_vendor_alignment.py")
     return {"commit": commit, "changed": changed}
 

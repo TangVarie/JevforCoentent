@@ -54,3 +54,21 @@ def test_ledger_unreadable_falls_back_to_all_notes_with_a_warning(monkeypatch, t
 
 def test_expected_rows_is_the_fq_bank_size():
     assert K.expected_rows() == 20
+
+
+def test_actions_log_prints_counts_not_note_ids(monkeypatch, tmp_path, capsys):
+    """公开仓的 Actions 日志不打没写齐的 note_id，只打个数（D-235）；本机照旧列前几篇，方便排查。"""
+    def fake_get(url, key, path):
+        if path.startswith("external_notes?"):
+            return [] if "offset=1000" in path else [{"note_id": "nid-done"}, {"note_id": "nid-short-1"}, {"note_id": "nid-short-2"}]
+        qs = sorted(K.fq_question_ids())
+        return [] if "offset=1000" in path else [{"subject_id": "nid-done", "question_id": q, "invalid_reason": None} for q in qs]
+    monkeypatch.setattr(K, "_get", fake_get)
+    monkeypatch.setenv("SUPABASE_URL", "https://x.supabase.co"); monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "k")
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    assert K.main([str(tmp_path / "known.txt")]) == 0
+    out = capsys.readouterr().out
+    assert "没写齐的 2 篇" in out and "nid-short" not in out and "nid-done" not in out
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    assert K.main([str(tmp_path / "known2.txt")]) == 0
+    assert "nid-short-1, nid-short-2" in capsys.readouterr().out

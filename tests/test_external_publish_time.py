@@ -6,8 +6,8 @@
   · 解法和 TV 同口径（int(前 8 位, 16)）；mock 的 note_id（m 开头）、太短、不是十六进制的解不出 → NULL；
   · 平台给了 publish_time 就照存，不改；没给（None / 空串）才解；
   · 解出来早于 2013 年或晚于抓取 1 天以上 → 当 id 规则变了，留 NULL，不写错的时间；
-  · SQL 路径和 PostgREST 行同一个值；
-  · 一次性回填脚本默认只看不写，只补仍为空的行。
+  · SQL 路径和 PostgREST 行同一个值。
+2026-11-04 之前入库的旧行 TV 已于 11-26 用它自己的回填 SQL 补完（J-17 已关），本仓的一次性回填脚本已删（D-235）。
 """
 from __future__ import annotations
 
@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from judge import external as E  # noqa: E402
-import scripts.backfill_external_publish_time as BF  # noqa: E402
 
 FETCHED = "2026-11-03T03:09:00+00:00"
 NID = "6ae486c0" + "a1b2c3d4e5f60718"            # 前 8 位 = 1793361600 = 2026-10-30 12:00:00 UTC（合成 id）
@@ -94,40 +93,3 @@ def test_mock_run_rows_unchanged():
     rows = E.external_note_rows([_note(note_id="m0123456789")], "ext-t", fetched_at=FETCHED)
     assert rows[0]["publish_time"] is None
 
-
-# ── 一次性回填（默认只看不写）──
-
-def test_backfill_plan_and_sql():
-    ok, bad = BF.plan([{"note_id": NID, "fetched_at": FETCHED}, {"note_id": "m123", "fetched_at": FETCHED}])
-    assert ok == [(NID, "2026-10-30T12:00:00+00:00")] and bad == ["m123"]
-    sql = BF.to_sql(ok)
-    assert "e.publish_time IS NULL" in sql and f"('{NID}', '2026-10-30T12:00:00+00:00')" in sql
-    assert BF.to_sql([]).startswith("--")
-
-
-def test_backfill_is_dry_run_by_default(monkeypatch, tmp_path, capsys):
-    monkeypatch.setenv("SUPABASE_URL", "https://x.supabase.co"); monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "k-test")
-    seen = []
-    monkeypatch.setattr(BF, "_get", lambda url, key, path: seen.append(path) or [{"note_id": NID, "fetched_at": FETCHED}])
-
-    def no_patch(*a, **k):
-        raise AssertionError("dry-run 不许写库")
-    monkeypatch.setattr(BF, "_patch", no_patch)
-    sql = tmp_path / "bf.sql"
-    assert BF.main(["--sql", str(sql)]) == 0
-    assert "publish_time=is.null" in seen[0], "只读还空着的行"
-    assert "IS NULL" in sql.read_text(encoding="utf-8") and "dry-run" in capsys.readouterr().out
-
-
-def test_backfill_apply_patches_only_null_rows(monkeypatch):
-    monkeypatch.setenv("SUPABASE_URL", "https://x.supabase.co"); monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "k-test")
-    monkeypatch.setattr(BF, "_get", lambda url, key, path: [{"note_id": NID, "fetched_at": FETCHED}, {"note_id": "m1", "fetched_at": FETCHED}])
-    patched = []
-    monkeypatch.setattr(BF, "_patch", lambda url, key, nid, pt: patched.append((nid, pt)))
-    assert BF.main(["--apply"]) == 0
-    assert patched == [(NID, "2026-10-30T12:00:00+00:00")], "解不出的不写"
-
-
-def test_backfill_without_secrets_does_nothing(monkeypatch):
-    monkeypatch.delenv("SUPABASE_URL", raising=False); monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
-    assert BF.main([]) == 1

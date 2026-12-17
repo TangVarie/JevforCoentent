@@ -94,18 +94,33 @@ def test_healthy_run_counts_where_the_session_was_found_and_keeps_no_probe():
     assert f"其中拿到 search_id / search_session_id {st['found']} 次（在 data 那一层）。" in E.render_report(rep, _cfg())
 
 
+PAIR = {"search_id": "s", "search_session_id": "t"}
+
+
 def test_skeleton_and_path_helpers():
     raw = {"code": 200, "data": {"data": {"items": [], "search_id": "s"}}, "x": [{"y": None, "z": True, "n": 3}]}
-    assert E._session_path(raw) == "data.data"
-    assert E._session_path({"search_session_id": "s"}) == "(顶层)"
-    assert E._session_path({"data": {"items": [{"a": 1}, {"search_id": "s"}]}}) == "data.items[1]"
+    # 只拿到半对（两个键缺一个）当没找到：第 2 页带着不全的参数发出去必然失败；_session_path 也不把半对报成「找到了」
+    assert E._find_session(raw) == {} and E._session_path(raw) == "" and E._half_session(raw)
+    assert E._find_session({"search_session_id": "s"}) == {} and E._session_path({"search_session_id": "s"}) == ""
+    assert E._session_path({"data": {"items": [{"a": 1}, {"search_id": "s"}]}}) == ""
+    # 信封层只有 search_id、笔记条目里恰好有 search_session_id：分在两层，不拼成一对，也不拿条目里那一个
+    split = {"data": {"search_id": "s", "items": [{"search_session_id": "t"}]}}
+    assert E._find_session(split) == {} and E._session_path(split) == "" and E._half_session(split)
     assert E._session_path({"search_id": ""}) == "" and E._find_session({"search_id": ""}) == {}
+    assert not E._half_session({"search_id": ""}) and not E._half_session({"data": {"items": [{"a": 1}]}})
+    # 嵌套层两键齐：照常找到、报那一层（信封外更深的一层走递归兜底）
+    assert E._find_session({"code": 200, "data": {"data": {"items": [], **PAIR}}}) == PAIR
+    assert E._session_path({"code": 200, "data": {"data": {"items": [], **PAIR}}}) == "data.data"
+    deep = {"data": {"items": [{"a": 1}, dict(PAIR)]}}
+    assert E._find_session(deep) == PAIR and E._session_path(deep) == "data.items[1]" and not E._half_session(deep)
+    assert E._find_session({"data": {"result": {"inner": dict(PAIR)}}}) == PAIR
     # 会话挂在拿 id 当键名的映射下面：路径里那一段也换占位，不把 id 带进报告（Codex on #53）
     for idk in (HEX_ID_KEY, ID_KEY, MIXED_ID_KEY, "中文键"):
-        nested = {"data": {idk: {"search_id": "s"}}}
-        assert E._find_session(nested) == {"search_id": "s"}
+        nested = {"data": {idk: dict(PAIR)}}
+        assert E._find_session(nested) == PAIR
         assert E._session_path(nested) == "data.<键>"
-        assert E._session_path({idk: {"search_session_id": "s"}}) == "<键>"
+        assert E._session_path({idk: dict(PAIR)}) == "<键>"
+        assert E._find_session({"data": {idk: {"search_id": "s"}}}) == {}
     for k in ("search_id", "searchSessionId", "items", "note_card", "image_list_v2", "x"):
         assert E._probe_key_name(k) == k
     for k in (HEX_ID_KEY, ID_KEY, MIXED_ID_KEY, "deadbeef", "user_123", "中文", "a-b", "x" * 42, 7):
@@ -113,6 +128,29 @@ def test_skeleton_and_path_helpers():
     sk = E._key_skeleton(raw)
     assert sk == {"code": "int", "data": {"data": {"items": {"list": 0}, "search_id": "str(1)"}},
                   "x": {"list": 1, "first": {"y": "NoneType", "z": "bool", "n": "int"}}}
+
+
+def test_half_pair_first_page_is_not_a_session_and_is_counted_separately():
+    """首页只给了 search_id、没给 search_session_id（S-18 12-07 那 1 个第 2 页 HTTP 400 的形态）：当没拿到会话、不付费翻第 2 页，
+    session_stats 另记 half_pair，报告里写出来，和「一个都没有」分开。"""
+    triage, fq = _banks()
+    cfg = _cfg()
+    sent: list = []
+
+    def half(params):
+        sent.append(dict(params))
+        raw = _no_session_page(params)
+        raw["data"]["search_id"] = "half-only"
+        return raw
+
+    prov = _provider(half)
+    rep = E.run_once(cfg, prov, JevClient(mock=True), triage, fq, {"seen": {}, "monthly": {}})
+    st = rep.session_stats
+    assert st["first_pages"] >= 1 and st["found"] == 0 and st["found_at"] == "" and st["half_pair"] == st["first_pages"]
+    assert all(p["page"] == 1 for p in sent), "半对不算会话：第 2 页一次都不发"
+    assert any("跳过翻页" in str(e) for _, e in rep.errors)
+    report = E.render_report(rep, cfg)
+    assert f"没拿到的里面 {st['half_pair']} 次只找到半对" in report and "half-only" not in report
 
 
 def test_app_v2_pair_roundtrips_without_reusing_an_old_cursor():

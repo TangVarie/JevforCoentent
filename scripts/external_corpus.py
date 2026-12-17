@@ -4,10 +4,10 @@
 
   python3 scripts/external_corpus.py --dry-run                     # 只算要花多少钱、搜多少页，不联网
   python3 scripts/external_corpus.py --probe --keyword 戒烟          # 花 1 次请求看原始返回，钉字段
-  python3 scripts/external_corpus.py --out out/report.md --sql out/answers.sql --notes-sql out/external_notes.sql --rows out/rows.json
+  python3 scripts/external_corpus.py --out out/report.md --summary out/summary.md --diag out/diag.json --sql out/answers.sql --notes-sql out/external_notes.sql --rows out/rows.json
   python3 scripts/external_corpus.py --mock ...                    # 假供应商 + 假 Jev，跑通流程；state 默认落到临时目录，不碰仓里的
 
-产物：运行报告（md）、账本 SQL（note_feature_answers，subject_type = external_note，run_tag = external）、
+产物：运行报告（md；--summary 另出不列笔记 id 的公开版）、公开诊断（--diag，只有结构和计数）、账本 SQL（note_feature_answers，subject_type = external_note，run_tag = external）、
 外部笔记表 SQL（truth_vault.external_notes，migrations/notes_v1_18）、rows.json（两张表的行，给 scripts/apply_rows.py 经 PostgREST 写库）、
 state/external_corpus_state.json（去重、月度计数、取不到正文的趟数 detail_fail）。
 定时：.github/workflows/external-corpus.yml 每周一、周四各跑一次；改频率改 cron，改量级改 config。
@@ -19,6 +19,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,6 +36,7 @@ from judge.external import (  # noqa: E402
     external_note_rows,
     load_state,
     normalize_currency,
+    public_diagnostics,
     reconcile_account_ledgers,
     render_reconciliation_report,
     render_report,
@@ -47,6 +49,9 @@ from judge.jev_client import JevClient, JevError  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 CFG = ROOT / "config" / "external_corpus.yaml"
 STATE = ROOT / "state" / "external_corpus_state.json"
+# 自己的截止时间（分钟，从脚本开跑算）：workflow 的 job 是 timeout-minutes: 60，被它掐断时产物和 state 全丢、钱照花。
+# 同一个 job 里，开跑前 pip、known ids（约 36 秒）已用掉几分钟，跑完还要上传产物、写库（约 25 秒）：45 分钟给两头都留出余量。到点走预算用完那条收尾路径。
+DEADLINE_MIN = 45.0
 
 def mock_state_path() -> Path:
     """--mock 每次一个新的临时 state 文件：假供应商的 note_id 是确定性的，复用同一份 state 第二次跑就全是重复、零产物。"""
@@ -101,6 +106,7 @@ def _parse_account_deltas(specs: list[str]) -> dict:
 
 
 def main(argv: list[str] | None = None):
+    started = time.monotonic()
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=str(CFG))
     ap.add_argument("--state", help=f"去重状态文件；默认 {STATE}，--mock 时默认每次新建一个临时文件（不污染真实 state）")
@@ -111,7 +117,12 @@ def main(argv: list[str] | None = None):
     ap.add_argument("--account-delta", action="append", default=[], help="共享供应商账户余额差：provider:delta[:currency]（只计一次）")
     ap.add_argument("--fx-cny-per-usd", type=float, default=None, help="跨币种对账时的显式参考汇率（如 7.2），未提供时分币种独立列示")
     ap.add_argument("--rows", help="两张表的行写成 JSON（{run_id, external_notes, answers}），给 scripts/apply_rows.py 经 PostgREST 写库")
+    ap.add_argument("--summary", help="公开版运行报告（计数和出错原因，不列笔记 id，本来就不带作者、user_id、正文）：workflow 把它当公开产物上传")
+    ap.add_argument("--diag", help="公开诊断 JSON（session_stats / session_probes / 去掉 note_id 的 detail_samples / 只剩结构的 search_samples）："
+                                   "workflow 随 --summary 一起上传；kept.json 不上传")
     ap.add_argument("--known-ids", help="已在账本里的 external note_id 列表文件（一行一个），用于去重")
+    ap.add_argument("--deadline-min", type=float, default=DEADLINE_MIN,
+                    help=f"这次运行自己的截止时间（分钟，从开跑算，默认 {DEADLINE_MIN:g}；≤0 不设）：到点整次停，产物和 state 照常写出")
     args = ap.parse_args(argv)
     if args.reconcile:
         entries = []
@@ -133,6 +144,12 @@ def main(argv: list[str] | None = None):
         print(md)
         return
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    # 目前只实现了 tikhub（2026-12-17，ROC1.0 审查）：下面不管 provider 写什么都构造 TikHubClient、用 TIKHUB_API_KEY，
+    # provider 只进报告标签和对账口径（tikhub 默认按和 linkcheck 共用账户、余额差只计一次）。写成别家照样花 TikHub 的钱，
+    # 报告和对账却标成另一家，所以直接拒跑；要换供应商先在这里接上那一家的客户端。
+    provider_name = str((cfg or {}).get("provider") or "tikhub").strip().lower() or "tikhub"
+    if provider_name != "tikhub":
+        sys.exit(f"config 的 provider={provider_name!r}：目前只实现 tikhub（抓取永远走 TikHubClient），不跑")
     p = plan(cfg)
     cur_unit = "美元" if p["currency"] == "USD" else ("元" if p["currency"] == "CNY" else p["currency"])
     print(f"计划：{p['categories']} 个品类，搜索 {p['search_calls']} 页，最多取全文 {p['fetch_cap']} 篇，最坏花费 {p['worst_case']} {cur_unit}（上限 {p['budget']} {cur_unit}），本月最多留 {p['monthly_notes_cap']} 篇")
@@ -160,14 +177,20 @@ def main(argv: list[str] | None = None):
     fq = load_bank(ROOT / "banks" / "vendor" / "feature_questions_v0_1.yaml", name="feature_questions_v0_1")
     state = load_state(state_path)
     known = set(Path(args.known_ids).read_text(encoding="utf-8").split()) if args.known_ids else set()
-    rep = run_once(cfg, provider, jev, triage, fq, state, known_ids=known, dry_run=args.dry_run)
+    deadline = started + args.deadline_min * 60 if args.deadline_min > 0 else None
+    rep = run_once(cfg, provider, jev, triage, fq, state, known_ids=known, dry_run=args.dry_run, deadline=deadline)
     if not args.dry_run:
         save_state(state_path, state)
     run_id = "ext-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
     report = render_report(rep, cfg)
+    public_report = render_report(rep, cfg, public=True)
     if args.out:
         Path(args.out).write_text(report, encoding="utf-8")
-    print(report)
+    if args.summary:
+        Path(args.summary).write_text(public_report, encoding="utf-8")
+    # 公开仓的 Actions 日志不列第三方笔记 id（D-235，同 known_external_ids / TV check_public_log 口径）：打公开版；
+    # 完整版只写 --out（本机排查用）。本机照旧打完整版。
+    print(public_report if os.environ.get("GITHUB_ACTIONS") == "true" else report)
     spend_ledger = rep.spend_ledger(cfg)
     if args.ledger:
         Path(args.ledger).write_text(json.dumps(spend_ledger, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -182,6 +205,9 @@ def main(argv: list[str] | None = None):
         Path(args.raw).write_text(json.dumps({"run_id": run_id, "kept": rep.kept_notes, "detail_samples": rep.detail_samples,
                                               "search_samples": rep.search_samples, "session_probes": rep.session_probes,
                                               "session_stats": rep.session_stats, "spend_ledger": spend_ledger}, ensure_ascii=False, indent=1), encoding="utf-8")
+    if args.diag:
+        # 报告和告警里「见公开诊断 diag.json」指的就是这份；只有结构和计数，不带笔记 id、作者、正文（D-235）
+        Path(args.diag).write_text(json.dumps({"run_id": run_id, **public_diagnostics(rep)}, ensure_ascii=False, indent=1), encoding="utf-8")
     for w in rep.warnings:
         print(f"::warning::{w}", file=sys.stderr)
     if rep.stopped_reason:

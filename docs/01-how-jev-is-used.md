@@ -111,7 +111,7 @@ POST https://api.typesafe.ai/v1/systemone
 
 下面是早期口径的流程演示轨迹（假 Jev 按关键词给答案，数字不是模型的，也不代表 11-03 新默认）：exp 位两条候选都是背书体（各 7 处硬伤，分数 720），修改单下发后生成端给回「我也是一年制，当时也追着问了模拟面试是不是真人，后来五轮练下来才踏实」，再判：补充经验、不点名、接住帖子、具体、认真分享、判断依据；三条一组的评论区：夸的少数、不同句式、有摩擦（贴主回复）、不像安排的；15 次调用。
 
-三个入口：内部机器的 `judge.mcp_server`（`comment_repair_plan_for` 判一条给修改单、`judge_thread` 判一组、`judge_comments` 批量打旗；这三个暂无 HTTP 端点、要在本机调 Jev，默认拒绝，只在显式设 `JUDGE_ALLOW_LOCAL_JEV=1` 的内部机器上跑——写手机器不持 Jev 密钥，审计 A-09；写手的判稿工具在写作台 deskcore，autowriter#95）；HTTP `/judge` 用 `comment_reader_v0.4` 加 `fill`；三省六部的 `comment_seeds` 过同一套。
+入口：写手的评论工具经写作台 deskcore 转发 HTTP `/comment_repair_plan_for`（判一条给修改单）和 `/judge_thread`（判一组），题库 `comment_reader_v0.7`（`judge/comment_api.py`；`JUDGE_COMMENT_TOOLS_ENABLED=1` 才开，生产 10-16 起已开，J-01；12-08 起 v0.7，D-192）。内部机器的 `judge.mcp_server` 另有同名的两个 stdio 工具和 `judge_comments` 批量打旗，还用旧题库 v0.4、要在本机调 Jev，默认拒绝，只在显式设 `JUDGE_ALLOW_LOCAL_JEV=1` 的内部机器上跑（写手机器不持 Jev 密钥，审计 A-09），按 TV S-21 待退。HTTP `/judge` 也能直接传评论题库（如 `comment_reader_v0.4` 加 `fill`）。三省六部不接 Jev（J-04），`comment_seeds` 不走这里。
 
 ## 5. 本仓不做、生成端做
 
@@ -119,4 +119,4 @@ POST https://api.typesafe.ai/v1/systemone
 
 ## 6. 还没做的
 
-真实生成端没接（`AnthropicCompatGenerator` 现成，接三省六部的中转站即可）；评论回路的候选HTTP端点与deskcore转发已实现，默认关闭；本轮已出大健康100条两人独立标注包，尚未收到人工答案，真实服务回路和正式回填仍待验收。见 `comment-tools-rollout-2026-10-12.md`。
+评论回路的真实生成端没接（`AnthropicCompatGenerator` 现成，`/compile_rules` 在用它；`produce_comments` 眼下没有调用方）。评论的两个 HTTP 端点和 deskcore 转发 10-16 按 TV D-112 验收上线（J-01，门槛用 D-112 新抽的 40 条冻结人工参考），12-08 起用 `comment_reader_v0.7`（D-192）。10-12 的接口口径见 `comment-tools-rollout-2026-10-12.md`（历史）。

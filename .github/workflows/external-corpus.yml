@@ -2,7 +2,11 @@ name: external-corpus
 # 每周一、周四 03:07 UTC（北京时间 11:07）各抓一次外部语料（2026-11-03 起；以前每周一一次）。量级和预算在 config/external_corpus.yaml，这里只管频率。
 # 一周两次是为了新帖早几天进书架：一个项目一个周期约一个月，等一周才见到新外部参考太慢。再密（每天）每月最坏要 130 多美元，而同一组关键词隔天搜大多是看过的帖。
 # 分钟故意不取 0：GitHub 整点的定时队列最挤、漂得最厉害（TV 的 daily-sync 02:17 实际 08:04–09:00 才起），错开一点。
-# 顺序：先查写库密钥（缺就红，一次付费调用都不发）→ 从 TV 拉已入库的外部笔记 id（第二道去重）→ 抓取 → 先上传产物（哪怕后面失败）→ 经 PostgREST 写库。
+# 顺序：先查写库密钥（缺就红，一次付费调用都不发）→ 从 TV 拉已入库的外部笔记 id（第二道去重）→ 抓取 → 经 PostgREST 写库 → 上传公开版报告和公开诊断（哪怕前面失败）。
+# 公开仓的 Actions 产物任何登录的 GitHub 用户都能下载（2026-12-17，D-235 ROC1.0 审查）：rows.json / kept.json / 两份 SQL 带第三方作者昵称、
+#   user_id、正文和笔记 id，一律不上传；只传 summary.md（计数和出错原因，不列笔记 id）和 diag.json（S-18 键名骨架、翻页会话计数、
+#   详情和搜索返回的类型加长度结构，不带笔记 id、作者、正文；报告和告警里「见公开诊断 diag.json」指的就是它），保留 3 天。日志里打的也是公开版报告。
+#   写库失败照旧 job 红、cache 不存、下一趟重抓这批（多花一次钱，不丢），不再靠 artifact 手动补写。以前上传过的旧产物不在这里清（owner 的动作）。
 # ⚠️ 缺 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 时一开始就红（2026-11-04，审计 11-02 F16）。以前照样先花钱抓取、判定，写库那步打一行提示退 0、
 #   job 照绿、cache 把 seen state 存下来，下周这批被跳过，只剩 artifact 能手动重放。现在 known_ids / 写库两个脚本在 Actions 里缺密钥也退非零。
 # ⚠️ 写库失败让 job 红（2026-10-08，TV 审计 A-08）。以前这一步 continue-on-error：job 绿、actions/cache 把 run 步已经存好的
@@ -10,17 +14,25 @@ name: external-corpus
 #   唯一痕迹是 artifact。现在 job 红 = cache 不保存 = state 回到上周 = 下周重抓这批（多花一次钱，不丢）；邮件发给改过 cron 那行的人。
 # state 靠 actions/cache：每次存一个新 key、按前缀恢复最近一份；GitHub 会淘汰 7 天没访问的缓存，两次跑最多隔 4 天（周四 → 周一），漏跑一次也还在 7 天里；另有 known_ids 兜底。
 # 注意：含 ${{ … }} 的值不能写在 {…} 流式映射里（YAML 会把 { 当嵌套映射，GitHub 直接拒绝整个文件），一律用块式 + 引号。
+# 密钥只挂在要用的那几步（2026-12-17，ROC1.0 审查）：以前四把都在 job 级 env，pip install 那步也看得到；依赖只写了下限，
+#   哪个传递依赖被劫持发了新版，无人值守的定时跑就会在安装阶段把写库的 service role 和两把付费密钥交出去。现在 pip 那步一把都看不到。
 on:
   schedule:
     - cron: "7 3 * * 1,4"
   workflow_dispatch:
     inputs:
+      # 两个开关都是布尔（勾选框）：以前是自由文本，填 yes / 1 / 是 都不等于 true，「先看看花多少钱」会真跑一整趟付费抓取并写库。
+      # 下面的条件照旧比 github.event.inputs.* 的字符串 'true'：布尔输入在这里仍是 'true' / 'false'，定时触发时为空，语义不变。
       dry_run:
         description: "只算计划不联网"
-        default: "false"
+        type: boolean
+        default: false
       fresh_state:
         description: "不恢复上次的去重 state（从库里删掉一批数据后重抓用；账本里已有的仍靠 known_ids 去重）"
-        default: "false"
+        type: boolean
+        default: false
+permissions:
+  contents: read   # 只 checkout；cache / upload-artifact 用的是 runner 自带的令牌，不靠 GITHUB_TOKEN
 # 同一时间只跑一个：手动触发撞上定时跑的话，两个 run 会各自恢复同一份 state、各花一遍钱、后存的 cache 盖掉先存的。
 concurrency:
   group: external-corpus
@@ -29,11 +41,8 @@ jobs:
   crawl:
     runs-on: ubuntu-latest
     timeout-minutes: 60   # 11-30 抓取那一步用了 30 分 17 秒（11-27 补跑 33.5 分钟）：TikHub 慢的时候 40 分钟不够，超时 = cache 不存、库不写、钱白花（S-18）
-    env:
-      TIKHUB_API_KEY: ${{ secrets.TIKHUB_API_KEY }}
-      TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}   # 与 TV 同名，Railway / Actions 一份配置两边用
+    # run 那步另有自己的截止时间（scripts/external_corpus.py --deadline-min，默认开跑后 45 分钟）：到点按预算用完那条路收尾，产物和 state 照常写出，
+    # 给后面的写库和上传公开版报告留出时间；job 超时只剩 pip / known ids 卡住这类兜底。
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,6 +52,9 @@ jobs:
       # 写库密钥先查，在任何付费调用（TikHub 搜索 / 取全文、Jev 判定）之前：缺了抓完也写不进库（AU-F16）。只看在不在，不打印值。
       - name: check DB secrets before any paid call
         if: github.event.inputs.dry_run != 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}   # 与 TV 同名，Railway / Actions 一份配置两边用
         run: python3 scripts/apply_rows.py --check-env
       - name: restore state
         uses: actions/cache@v4
@@ -56,23 +68,34 @@ jobs:
       # external_notes 里已经有这批; 若 known_ids 照 external_notes 全收, 下周这批按 known 跳过、账本那一半永久丢。
       - name: known ids from TV (second dedupe; only notes whose ledger rows are complete; state cache can be evicted after 7 idle days)
         if: github.event.inputs.dry_run != 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python3 scripts/known_external_ids.py state/known_ids.txt
       - name: plan only (dry run)
         if: github.event.inputs.dry_run == 'true'
         run: python3 scripts/external_corpus.py --dry-run
       - name: run
         if: github.event.inputs.dry_run != 'true'
+        env:
+          TIKHUB_API_KEY: ${{ secrets.TIKHUB_API_KEY }}
+          TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
         run: |
           mkdir -p out
-          python3 scripts/external_corpus.py --known-ids state/known_ids.txt --out out/report.md --sql out/answers.sql --notes-sql out/external_notes.sql --rows out/rows.json --raw out/kept.json
-      - name: upload products (even if a later step fails)
-        if: always() && hashFiles('out/**') != ''
+          python3 scripts/external_corpus.py --known-ids state/known_ids.txt --out out/report.md --summary out/summary.md --diag out/diag.json --sql out/answers.sql --notes-sql out/external_notes.sql --rows out/rows.json --raw out/kept.json
+      - name: write to db via PostgREST (missing key or failed write makes the job red so the cache does not keep a seen-but-unwritten state; needs TV notes_v1_17 + v1_18)
+        if: always() && github.event.inputs.dry_run != 'true' && hashFiles('out/rows.json') != ''
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 scripts/apply_rows.py out/rows.json
+      # 只传公开版报告和公开诊断：out/ 里别的文件（rows.json、kept.json、两份 SQL、带 id 的 report.md）留在 runner 上、跟着 job 结束删掉。
+      - name: upload public summary and diagnostics (counts and structure only; no third-party authors, ids or text)
+        if: always() && hashFiles('out/summary.md') != ''
         uses: actions/upload-artifact@v4
         with:
           name: "external-corpus-${{ github.run_id }}"
-          path: out
-          # 含补写所需的外部正文；诊断详情只留脱敏结构，恢复产物也只短期保存。
-          retention-days: 7
-      - name: write to db via PostgREST (missing key or failed write makes the job red so the cache does not keep a seen-but-unwritten state; needs TV notes_v1_17 + v1_18)
-        if: always() && github.event.inputs.dry_run != 'true' && hashFiles('out/rows.json') != ''
-        run: python3 scripts/apply_rows.py out/rows.json
+          path: |
+            out/summary.md
+            out/diag.json
+          retention-days: 3

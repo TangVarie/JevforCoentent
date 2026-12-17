@@ -17,7 +17,7 @@
 # 品类名是外部表 category 列的值：TV 的 prompts/external_shelf_v1.json（外部参考书架，品类 → 我们的品牌）要一字不差地补同名一行。
 # ════════════════════════════════════════════════════════════════════
 
-provider: tikhub                     # tikhub | socialdatax
+provider: tikhub                     # 目前只实现 tikhub；写别家 scripts/external_corpus.py 直接拒跑（要换先接上那家的客户端）
 platform: xiaohongshu
 schedule: twice_weekly               # 只是给人看的（周一、周四）；真正的频率在 .github/workflows/external-corpus.yml 的 cron 里
 budget_usd_per_run: 6.0              # 一次运行的硬上限，超过就停并写进报告；要不低于最坏花费（见上，tests 钉住）

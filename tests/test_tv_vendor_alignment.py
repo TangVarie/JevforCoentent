@@ -159,7 +159,8 @@ def test_ci_checks_tv_provenance():
     """CI 那一步还在、一字不差（CI_STEP_RUN）：取 TV_COMMIT、取 TV main 的提交历史、设 TV_ROOT 和 TV_PROVENANCE_REQUIRED 跑本文件。
     步上没有 if / continue-on-error / shell / env，job 和整份 workflow 上也没有，不然出处核对能悄悄变成摆设。"""
     wf = yaml.safe_load(CI.read_text(encoding="utf-8"))
-    assert set(wf) == {"name", True, "jobs"}                       # True = YAML 1.1 读出来的 on:；没有 defaults / env
+    assert set(wf) == {"name", True, "permissions", "jobs"}        # True = YAML 1.1 读出来的 on:；没有 defaults / env
+    assert wf["permissions"] == {"contents": "read"}               # 只收令牌权限（2026-12-17），管不到步骤跑不跑
     assert list(wf["jobs"]) == ["test"] and set(wf["jobs"]["test"]) == {"runs-on", "steps"}
     steps = wf["jobs"]["test"]["steps"]
     assert [s for s in steps if s.get("name") == CI_STEP_NAME] == [{"name": CI_STEP_NAME, "run": CI_STEP_RUN}]

@@ -2,6 +2,8 @@
 """HTTP 服务：/judge · /judge_draft · /compile_rules · /comment_repair_plan_for · /judge_thread · /banks · /health。
 
   POST /judge   （一个题库、一批 subject；特征层 / 评论 / 外部语料都走这里）
+    legacy：眼下唯一的 HTTP 调用方是三省六部已停用的老提示词流水线（D-217，10-26 以后没跑过）；写作台走 /judge_draft，
+    外部语料脚本在进程内直接调 judge/。owner 确认老流水线不再恢复之前不下线（ssll_critic_v0.1 题库因账本 sha 可追溯照留）。
     {
       "bank": "feature_questions_v0_1",          # banks/ 下的文件名（不带 .yaml）
       "run_tag": "shadow-2026-09",               # 落库时用；不落库可省
@@ -35,7 +37,8 @@
     }
     返回 passed / profile / hard_fails / unjudged / ambiguous / para_stats / plan（修改单）/ recorded（未过闸二只记录的目标题）/
     detail / policy / 账本行。暗题（judge/hidden.py）不出现在 profile / detail / plan 等任何字段里；账本行照带全部题，调用方不得转给写手。
-    subject_type 只能是 aw_version / ssll_sample（一篇稿子一定按未发布稿过数据出境）。judge_paras = on_fail 时篇级没有硬伤也会判暗题；
+    subject_type 只能是 aw_version / ssll_sample（一篇稿子一定按未发布稿过数据出境）。judge_paras = on_fail 时篇级没有硬伤也会判暗题
+    （write=false 且这季暗题都不在修改单的段级检查里时不判：结果不进账本、也不给写手看，判了只花钱）；
     段级结果（subject_id = <稿 id>:p<N>）与篇级一起落账本。
 
   POST /compile_rules   （写作台的自由文本规则 → 写后检查；只认管理 key；2026-10-20，逻辑在 judge/rules.py）
@@ -44,6 +47,7 @@
     返回 {"rules": [{"id", "sha"（原文 sha256 前 12 位）, "verdict": "code" | "questions" | "not_checkable",
                      "code": null | {"kind": "forbidden_word" | "forbidden_regex" | "required_phrase" | "max_len", …},
                      "questions": [{"qid": "<规则缩写>_<sha6>_<n>_<题目指纹6>", "ask", "pass_if": "是" | "否", "scope": "title" | "body" | "full", "note"}],
+                     "coverage": "full" | "partial" | null（not_checkable 为 null）, "uncovered": "<partial 时漏了哪些要求，否则空串>",
                      "why", ["error"]}],
           "project_bank": <Jev 格式题库，可原样作为 /judge_draft 的内联 project_bank> | null,
           "errors", "model", "calls", "usage", "latency_ms", "policy"}
@@ -64,6 +68,9 @@
   每个要鉴权的请求只记一次（在 require_any_key 里；写手 key 打 /judge、/compile_rules 被 403 的另记一次 writer_denied），/health 自己不算；
   只有角色名和个数，不含任何 key、key 的 hash 或第几把；重新部署 / 重启就清零（since 是这个进程开始数的 UTC 时刻）。
   第一次用到写手 key 时日志记一行「auth: writer-role key used (first since …)」，关停时记一行「auth summary: {…}」。
+  另回 comment_reply_cache = 评论单条原答缓存（#60，judge/comment_api.py）本进程的计数 {size, hits, misses, stores, evictions, expired,
+  skipped_unauthenticated, skipped_degraded}：只有个数，不含 key、哈希、正文；同样随进程清零。命中时评论端点响应里的 calls / usage 照旧按原答报
+  （口径没改），实际少发了几次上游调用看这里的 hits。
   另回 policy_sha256 = config/data_policy.yaml 文件字节的 sha256，和仓里 `sha256sum config/data_policy.yaml` 对得上就是同一份（J-10）。
   数据出境配置 / 暗题配置缺失或坏了（审计 11-02 F15）：服务起不来（启动时两份都先校验）；运行中 /health 每次重新校验两份，哪份坏了都回 503、ok=false、
   config_error 说清哪里坏；别的端点只在读到坏的那份时回 503，在调 Jev 之前就返回（/judge 和评论端点不读暗题配置，/banks 不读数据出境配置，
@@ -131,7 +138,8 @@ def auth_mode() -> str:
 
 def writer_keys() -> list:
     """受限 key（JUDGE_WRITER_API_KEYS，逗号分隔；名字沿用——2026-10-09 起写手经写作台 deskcore 判稿、不再持 key，
-    这把发给起 judge.mcp_server 的内部 / 运维机器）：只够 /banks 与 /judge_draft（不写）。"""
+    这把发给起 judge.mcp_server 的内部 / 运维机器）：只够 GET /banks、POST /judge_draft（不写）和两个只读评论端点
+    /comment_repair_plan_for、/judge_thread（judge/comment_api.py 的鉴权用 require_any_key）。"""
     return [k.strip() for k in os.environ.get("JUDGE_WRITER_API_KEYS", "").split(",") if k.strip()]
 
 
@@ -198,7 +206,7 @@ def require_key(x_judge_key: Optional[str] = Header(default=None)) -> str:
     role = require_any_key(x_judge_key)
     if role != "admin":
         _auth_inc("writer_denied")      # 这个请求在 require_any_key 里已经记过一次 writer
-        raise HTTPException(403, "这把是写手 key（JUDGE_WRITER_API_KEYS），只够 /banks 和 /judge_draft（不写）；/judge 和 /compile_rules 要服务端的 JUDGE_API_KEY")
+        raise HTTPException(403, "这把是写手 key（JUDGE_WRITER_API_KEYS），只够 GET /banks、POST /judge_draft（不写）、/comment_repair_plan_for 和 /judge_thread；/judge 和 /compile_rules 要服务端的 JUDGE_API_KEY")
     return role
 
 
@@ -373,6 +381,12 @@ def health():
         out["relay"] = _relay.health(include_counts=True)
     except Exception as exc:  # noqa: BLE001
         out["relay"] = {"relay_error": type(exc).__name__}
+    # 评论单条原答缓存（#60）：只回计数，不回 key、哈希、正文；出错也不能让 /health 500
+    try:
+        from .comment_api import comment_reply_cache_stats
+        out["comment_reply_cache"] = comment_reply_cache_stats()
+    except Exception as exc:  # noqa: BLE001
+        out["comment_reply_cache"] = {"cache_error": type(exc).__name__}
     try:
         out.update(check_configs())
     except CONFIG_ERRORS as exc:
@@ -499,7 +513,7 @@ def judge_draft(req: DraftRequest, role: str = Depends(require_any_key)):
         hidden = all_hidden(ds.loaded)
         dj = _judge_draft(client, {"title": req.title, "body": req.body}, fq=ds.fq, platform=ds.platform, project=ds.project,
                           human=ds.human, judge_paras=req.judge_paras, hard_rules=ds.hard, subject_id=req.subject_id,
-                          subject_type=req.subject_type, hidden=hidden)
+                          subject_type=req.subject_type, hidden=hidden, record_hidden=req.write)
     except JevError as exc:
         raise HTTPException(502, f"Jev 调用失败：{exc}")
     recorded: list = []

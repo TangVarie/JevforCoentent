@@ -24,11 +24,11 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Optional
+from typing import Any, Callable, Iterable, Mapping, Optional
 
 from .banks import INVALID_MISSING, INVALID_OUT_OF_VOCAB, Bank
 from .core import judge_note, judge_state, ledger_rows
-from .jev_client import JevClient
+from .jev_client import JevClient, JevError
 
 def _tikhub_base() -> str:
     return ((os.environ.get("TIKHUB_BASE_URL") or "").strip() or "https://api.tikhub.io").rstrip("/")
@@ -39,6 +39,9 @@ SEARCH_PATH = "/api/v1/xiaohongshu/app_v2/search_notes"
 DETAIL_PATH = "/api/v1/xiaohongshu/app_v2/get_image_note_detail"   # 官方文档：图文接口图文、视频笔记都能取到文字；视频接口只认视频
 USER_AGENT = "bywood-judge/0.1 (+https://github.com/TangVarie/JevforCoentent)"
 DETAIL_PROBE = 5           # 连着这么多篇取全文失败（接口报错或解析不出正文）→ 整次停，不再按篇白付费
+# 连着这么多篇 Jev 调用失败（JevError）或没判成（JevIncomplete）→ 整次停：密钥失效 / 限流 / 模型改名时不再把整趟搜索付完费才变红。
+# 任何一篇走完 _process_note（分诊拒绝 / 太短 / 入账本），或分诊判成之后才出别的错（取全文失败等），就清零。只会少花钱，不加任何调用。
+JEV_PROBE = 10
 # 同一篇连着这么多趟（算数的趟）取全文都「返回里找不到正文」（DetailUnparseable）→ 记进 seen（why = detail_unparseable），以后不再取（S-18）。
 # 算数的趟 = 这一趟至少取到一篇全文、且没有因连续 DETAIL_PROBE 篇取全文失败整次停（详情接口是好的，是这一篇自己取不到）；
 # 不算数的趟不加，也不因这一篇这趟没取到就清。清不看算不算数：这一篇哪一趟取到过一次全文（后面 Jev 没判成也算；同一趟先取到、
@@ -49,7 +52,8 @@ DETAIL_SAMPLES = 3         # 每次运行留几份详情脱敏结构进产物，
 SEARCH_SAMPLES = 1         # 每次运行留几份「一条笔记都没认出来」的搜索原始返回进产物（脱敏），格式变了能直接看
 # S-18（2026-12-08）：12-07 那趟 33 个第 2 页里 32 个因「首页没有返回 search_id / search_session_id」跳过，而首页都是满的 20 条，
 # 不是「没有下一页」。官方文档只说翻页时回传首页给的这两个值，没说它们在返回的哪一层。下面这份探针只记【键名骨架】
-# （值一律换成类型和长度；不像字段名的键也换成占位），不记关键词、正文、账号；一趟留 SESSION_PROBES 份，进产物 session_probes。
+# （值一律换成类型和长度；不像字段名的键也换成占位），不记关键词、正文、账号；一趟留 SESSION_PROBES 份，进产物 session_probes
+# （本机 kept.json；Actions 上传的公开诊断 diag.json 里也有，见 public_diagnostics）。
 SESSION_PROBES = 1
 _PROBE_KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,40}")
 _PROBE_ID_LIKE = re.compile(r"[0-9A-Fa-f]{8,}")   # 像 id 的键（字母开头的十六进制 note_id / user_id 也算）一律换占位
@@ -71,6 +75,11 @@ class BudgetExceeded(Exception):
     pass
 
 
+class DeadlineReached(BudgetExceeded):
+    """到了这次运行自己的截止时间（run_once 的 deadline，scripts/external_corpus.py --deadline-min）：和预算用完同一条收尾路径，
+    已花钱拿到的产物和 state 照常写出、没看的下次再看。以前没有自己的截止时间，被 job 的 timeout-minutes 掐断时产物和 state 全丢、钱照花。"""
+
+
 class DetailFailed(RuntimeError):
     """取全文失败：请求报错（401 / 5xx / 超时）或返回里没有正文。多半照样计费，所以连续失败要整次停。"""
 
@@ -81,6 +90,10 @@ class DetailUnparseable(DetailFailed):
 
 class DetailEndpointDown(RuntimeError):
     pass
+
+
+class JevDown(RuntimeError):
+    """连续 JEV_PROBE 篇 Jev 调用失败或没判成：整次停（run_once 里收尾，一篇没入账本就记 systemic_failure）。"""
 
 
 class SearchUnparseable(RuntimeError):
@@ -737,6 +750,28 @@ def _key_skeleton(obj: Any, depth: int = 0) -> Any:
     return type(obj).__name__
 
 
+def _public_keys(obj: Any, depth: int = 0) -> Any:
+    """公开诊断用：键名照 S-18 探针换占位（像 id、中文、带符号的换成 <键>，撞名的只留第一个）；值原样，调用方先缩成类型 / 长度。"""
+    if depth > 12:
+        return "…"
+    if isinstance(obj, dict):
+        out: dict = {}
+        for k, v in obj.items():
+            name = _probe_key_name(k)
+            if name not in out:
+                out[name] = _public_keys(v, depth + 1)
+        return out
+    if isinstance(obj, list):
+        return [_public_keys(v, depth + 1) for v in obj]
+    return obj
+
+
+def _diag_hint(key: str) -> str:
+    """报告、::warning:: / ::error:: 里指人去哪看诊断（2026-12-17，D-235 ROC1.0 审查）：Actions 只上传 summary.md 和
+    公开诊断 diag.json（public_diagnostics），kept.json 留在 runner 上、跟着 job 删掉；本机跑 --raw 的 kept.json 里是同几份的完整版。"""
+    return f"见公开诊断 diag.json 的 {key}，本机跑另见 kept.json"
+
+
 def _app_session(root: Any) -> tuple[dict, str]:
     """app_v2 响应字段用驼峰，续页仍按 OpenAPI 传下划线。只读结果信封。"""
     obj = root
@@ -750,8 +785,17 @@ def _app_session(root: Any) -> tuple[dict, str]:
     return {}, ""
 
 
+_SESSION_KEYS = ("search_id", "search_session_id")
+
+
+def _session_keys_at(obj: dict) -> dict:
+    """这一层 dict 里有值的 search_id / search_session_id（可能只有其中一个）。"""
+    return {k: str(obj[k]) for k in _SESSION_KEYS if isinstance(obj.get(k), (str, int)) and obj[k] not in ("", 0)}
+
+
 def _session_path(obj: Any, path: str = "", depth: int = 0) -> str:
-    """和 _find_session 走同一条路，回的是找到时那一层的键路径（只有键名和下标；像 id 的键名换成 <键>），报告里写「在哪找到的」。"""
+    """和 _find_session 走同一条路，回的是找到时那一层的键路径（只有键名和下标；像 id 的键名换成 <键>），报告里写「在哪找到的」。
+    同 _find_session：两个键在同一层凑齐才算找到，只有其中一个的那层不报（S-18）。"""
     if depth == 0:
         _, layer = _app_session(obj)
         if layer:
@@ -759,7 +803,7 @@ def _session_path(obj: Any, path: str = "", depth: int = 0) -> str:
     if depth > 5:
         return ""
     if isinstance(obj, dict):
-        if any(isinstance(obj.get(k), (str, int)) and obj[k] not in ("", 0) for k in ("search_id", "search_session_id")):
+        if len(_session_keys_at(obj)) == len(_SESSION_KEYS):
             return path or "(顶层)"
         for k, v in obj.items():
             name = _probe_key_name(k)   # 键名照骨架一样换占位：路径会打进公开的 Actions 日志（Codex on #53）
@@ -774,8 +818,24 @@ def _session_path(obj: Any, path: str = "", depth: int = 0) -> str:
     return ""
 
 
+def _half_session(obj: Any, depth: int = 0) -> bool:
+    """返回里有一层只有 search_id / search_session_id（或 app_v2 的 searchId / sessionId）其中一个、凑不成一对：
+    _find_session 当没拿到；这里只给 session_stats 的 half_pair 计数，S-18 核验时和「一个都没有」分开看。"""
+    if depth > 5:
+        return False
+    if isinstance(obj, dict):
+        camel = [k for k in ("searchId", "sessionId") if type(obj.get(k)) in (int, str) and obj[k] not in (0, "")]
+        if len(_session_keys_at(obj)) == 1 or len(camel) == 1:
+            return True
+        return any(_half_session(v, depth + 1) for v in obj.values())
+    if isinstance(obj, list):
+        return any(_half_session(v, depth + 1) for v in obj[:5])
+    return False
+
+
 def _find_session(obj: Any, depth: int = 0) -> dict:
-    """搜索返回里的翻页会话：TikHub 要求第 2 页起回传首页给的 search_id / search_session_id（官方 OpenAPI 的「翻页说明」）。"""
+    """搜索返回里的翻页会话：TikHub 要求第 2 页起回传首页给的 search_id / search_session_id（官方 OpenAPI 的「翻页说明」）。
+    两个键要在同一层凑齐才算（和 _app_session 一个口径）：只拿到半对就当没拿到，不然第 2 页带着不全的参数发出去必然失败（S-18）。"""
     if depth == 0:
         pair, _ = _app_session(obj)
         if pair:
@@ -783,8 +843,8 @@ def _find_session(obj: Any, depth: int = 0) -> dict:
     if depth > 5:
         return {}
     if isinstance(obj, dict):
-        got = {k: str(obj[k]) for k in ("search_id", "search_session_id") if isinstance(obj.get(k), (str, int)) and obj[k] not in ("", 0)}
-        if got:
+        got = _session_keys_at(obj)
+        if len(got) == len(_SESSION_KEYS):
             return got
         for v in obj.values():
             r = _find_session(v, depth + 1)
@@ -809,7 +869,8 @@ class TikHubClient:
         self.detail_samples: list = []     # 前 DETAIL_SAMPLES 份详情原始返回，进产物
         self.search_samples: list = []     # 前 SEARCH_SAMPLES 份「一条笔记都没认出来」的搜索返回（脱敏），进产物
         self.session_probes: list = []     # S-18：前 SESSION_PROBES 份「首页有笔记、却没找到翻页会话」的键名骨架，进产物
-        self.session_stats: dict = {"first_pages": 0, "found": 0, "found_at": ""}   # 有笔记的首页几次、其中拿到会话几次、在哪一层
+        # 有笔记的首页几次、其中拿到会话几次、在哪一层；half_pair = 没拿到的里面只找到半对（两个键缺一个）的次数
+        self.session_stats: dict = {"first_pages": 0, "found": 0, "found_at": "", "half_pair": 0}
         if not self.api_key and not mock:
             raise RuntimeError("没有 TIKHUB_API_KEY")
 
@@ -905,7 +966,10 @@ class TikHubClient:
         if found:
             st["found"] += 1
             st["found_at"] = st["found_at"] or _session_path(raw)
-        elif len(self.session_probes) < SESSION_PROBES:
+            return
+        if _half_session(raw):
+            st["half_pair"] = st.get("half_pair", 0) + 1
+        if len(self.session_probes) < SESSION_PROBES:
             self.session_probes.append({"page": 1, "sort_type": sort_type, "notes": n_notes, "skeleton": _key_skeleton(raw)})
 
     def _keep_search_sample(self, keyword: str, page: int, sort_type: str, raw: Any) -> None:
@@ -1094,13 +1158,17 @@ def _process_note(n: dict, name: str, cfg: dict, provider: TikHubClient, jev: Je
 
 
 def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Bank, fq_bank: Bank, state: dict,
-             known_ids: Optional[set] = None, dry_run: bool = False) -> RunReport:
+             known_ids: Optional[set] = None, dry_run: bool = False, deadline: Optional[float] = None,
+             clock: Callable[[], float] = time.monotonic) -> RunReport:
     """一次运行。纪律：
       · seen 只在一条笔记有了结局（分诊拒绝 / 太短 / 入账本）之后才写；因上限、预算、报错而没看的不写，下次还会看。
         例外：取全文返回里找不到正文的，同一趟换个关键词再碰到不再取；连续 DETAIL_GIVE_UP_RUNS 个算数的趟都这样就记进 seen
         （算数 = 这一趟取到过至少一篇全文、且没被 DETAIL_PROBE 整次停；取到过一次全文或进了 seen 就清零，算不算数都清；规则见 _settle_detail_fail）。
       · dry_run 不写 seen、不调 Jev、不取全文，只数候选。
-      · 每次 / 每月上限到了整个品类停搜（不再逐页付费）；预算到了整次运行停。
+      · 每次 / 每月上限到了整个品类停搜（不再逐页付费）；预算到了整次运行停；连续 JEV_PROBE 篇 Jev 失败或没判成也整次停
+        （JevDown：一篇都没入账本就记 systemic_failure、job 红）。
+      · deadline（clock() 的截止读数，默认 time.monotonic）：每页搜索前、每条笔记前各查一次，到点抛 DeadlineReached，
+        走预算用完那条收尾路径（stopped_reason 写明、产物和 state 照常写出）；None = 不设。
       · 单条笔记或单页搜索的异常记进 rep.errors 继续跑；意外异常也不丢产物，写进 stopped_reason。"""
     rep = RunReport(
         started=datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -1120,10 +1188,15 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
         rep.errors.append((where, f"{type(exc).__name__}: {exc}"))
         stats["errors"] += 1
 
+    def check_deadline() -> None:
+        if deadline is not None and clock() >= deadline:
+            raise DeadlineReached("到了这次运行的截止时间（--deadline-min），整次停：已拿到的产物和 state 照常写出，没看的下次再看")
+
     detail_streak = 0                                   # 连续取全文失败的篇数；有一篇取到就清零
+    jev_streak = 0                                      # 连续 Jev 失败 / 没判成的篇数；有一篇分诊判成就清零（JEV_PROBE）
     unparseable: dict = {}                              # 这一趟取全文返回里找不到正文的：note_id → {cat, kw}
     fetched_ok: set = set()                             # 这一趟取到过全文、之后出错没进 seen 的（Jev 没判成 / 报错）：清掉 detail_fail
-    endpoint_down = False
+    endpoint_down = jev_down = False
     try:
         for cat in cfg.get("categories") or []:
             name = cat["name"]
@@ -1141,6 +1214,7 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
                     for page in range(1, int(cfg.get("pages_per_sort", 1)) + 1):
                         if cap_reached():
                             done = True; break
+                        check_deadline()                                # 付费搜索之前：到点就不再翻页
                         if page > 1 and not provider.has_session(kw, sort_type):
                             # 没有首页给的翻页会话就不花钱翻页：TikHub 会把它当新搜索返回首页等价结果
                             err(f"search {kw}/{sort_type}/p{page}", RuntimeError("首页没有返回 search_id / search_session_id，跳过翻页"), stats); break
@@ -1168,6 +1242,7 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
                                 continue
                             if cap_reached():
                                 done = True; continue                               # 到上限：本页剩下的只数不看，也不进 seen
+                            check_deadline()                            # 分诊 / 取全文之前：到点这条不看、不进 seen
                             rep.processed += 1
                             fetched_before = rep.fetched
                             try:
@@ -1182,11 +1257,19 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
                                         unparseable[n["note_id"]] = {"cat": name, "kw": kw}
                                     if detail_streak >= DETAIL_PROBE:
                                         raise DetailEndpointDown(f"连续 {DETAIL_PROBE} 篇取全文失败（TikHub 详情接口报错或返回里找不到正文），整次停；"
-                                                                 f"原始返回见产物 detail_samples")
+                                                                 f"返回结构{_diag_hint('detail_samples')}")
                                 elif rep.fetched > fetched_before:
                                     detail_streak = 0                       # 全文取到了、是后面 Jev 没判成：详情接口是好的
                                     fetched_ok.add(n["note_id"])            # 这一篇正文取得到：detail_fail 的连续断了
+                                if isinstance(exc, (JevError, JevIncomplete)):
+                                    jev_streak += 1
+                                    if jev_streak >= JEV_PROBE:
+                                        raise JevDown(f"连续 {JEV_PROBE} 篇 Jev 调用失败或没判成（密钥失效、限流或模型改名），整次停；"
+                                                      f"最后一篇：{type(exc).__name__}: {str(exc)[:200]}")
+                                elif isinstance(exc, DetailFailed) or rep.fetched > fetched_before:
+                                    jev_streak = 0                          # 走到了取全文 = 分诊判成了：Jev 是好的
                                 continue
+                            jev_streak = 0
                             seen[n["note_id"]] = {"cat": name, "kw": kw, "at": rep.started, "kept": outcome == "kept", "why": outcome}
                             if outcome != "triage_reject":
                                 detail_streak = 0
@@ -1208,6 +1291,8 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
         rep.stopped_reason = str(exc); endpoint_down = True
         if rep.fetched == 0:                            # 一篇全文都没取到才算系统性故障（job 红）；中途断掉只告警，已取到的照常入库
             rep.systemic_failure = str(exc)
+    except JevDown as exc:
+        rep.stopped_reason = str(exc); jev_down = True   # 是否记 systemic_failure 见函数末尾
     except Exception as exc:  # noqa: BLE001 — 意外异常也要把已花钱拿到的产物和 state 写出去
         rep.stopped_reason = f"异常中止：{type(exc).__name__}: {exc}"
     rep.detail_unparseable = len(unparseable)
@@ -1235,7 +1320,7 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
         if s["candidates"]:
             continue
         if s["searched"] >= 2:
-            rep.warnings.append(f"{name}：搜了 {s['searched']} 页，一条笔记都没认出来（关键词失效，或 TikHub 搜索返回格式变了；原始返回见产物 search_samples）")
+            rep.warnings.append(f"{name}：搜了 {s['searched']} 页，一条笔记都没认出来（关键词失效，或 TikHub 搜索返回格式变了；返回结构{_diag_hint('search_samples')}）")
         elif s["searched"] == 0 and s["errors"]:
             rep.warnings.append(f"{name}：搜索全部出错（{s['errors']} 处），这个品类本次一条没搜到")
     # 单条失败继续跑是为了不丢一整周；但「全部失败」是系统性故障（密钥失效 / 供应商或 Jev 挂了），不能悄悄绿着
@@ -1244,9 +1329,11 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
     elif rep.searched and rep.candidates == 0:
         # 每页都「成功」却一条都没认出来：几十页全是真空结果不现实，多半是返回格式变了或外壳 200 里包着上游失败；白付搜索费还一直绿着
         rep.systemic_failure = rep.systemic_failure or (f"{rep.searched} 页搜索都没认出一条笔记：TikHub 搜索返回格式变了或业务报错"
-                                                        f"（原始返回见产物 search_samples）")
+                                                        f"（返回结构{_diag_hint('search_samples')}）")
     elif rep.processed and rep.note_errors == rep.processed:
         rep.systemic_failure = rep.systemic_failure or f"{rep.processed} 条笔记的分诊 / 取全文 / 打标全部失败：Jev 或 TikHub 详情接口不可用"
+    if jev_down and rep.judged == 0:                    # Jev 连续失败整次停、一篇都没入账本：系统性故障（job 红）；中途断掉只告警，已判完的照常入库
+        rep.systemic_failure = rep.systemic_failure or rep.stopped_reason
     return rep
 
 
@@ -1741,7 +1828,25 @@ def render_reconciliation_report(reconciled: Mapping[str, Any]) -> str:
     return "\n".join(L)
 
 
-def render_report(rep: RunReport, cfg: dict) -> str:
+def public_diagnostics(rep: RunReport) -> dict:
+    """公开诊断（scripts/external_corpus.py --diag；2026-12-17，D-235 ROC1.0 审查）。公开仓的 Actions 产物任何登录用户都能下载，
+    workflow 只上传 summary.md 和这一份，kept.json 留在 runner 上；报告和告警里「见 diag.json」指的就是它。
+    只放本来就做成能公开的结构：session_stats、session_probes（S-18 键名骨架，不记关键词、正文、账号）、
+    detail_samples（F08 的类型加长度结构，去掉 note_id）、search_samples（同样缩成类型加长度，只留页码和排序，不留关键词和原文）。
+    键名一律照 S-18 探针换占位；不带笔记 id、作者昵称、user_id、正文。"""
+    return {
+        "session_stats": dict(rep.session_stats or {}),
+        "session_probes": [dict(p) for p in rep.session_probes],
+        "detail_samples": [{"raw": _public_keys(s.get("raw"))} for s in rep.detail_samples],
+        "search_samples": [{"page": s.get("page"), "sort_type": s.get("sort_type"), "raw": _public_keys(_detail_diagnostic(s.get("raw")))}
+                           for s in rep.search_samples],
+    }
+
+
+def render_report(rep: RunReport, cfg: dict, public: bool = False) -> str:
+    """运行报告（md）。public=True 是公开版：出错列表不列笔记 id（原因里碰巧带的也换成 <note_id>），只留搜索位置和出错原因；
+    给公开仓的 Actions 日志和公开产物用（2026-12-17，D-235 ROC1.0 审查，同 known_external_ids / TV check_public_log 口径）。
+    报告本来就不带作者昵称、user_id 和正文；完整版（带 id）只写本机的 --out。"""
     vals = _resolved_report_ledger_values(rep, cfg)
     cur = vals["currency"]
     cur_label = _currency_label(cur)
@@ -1773,7 +1878,8 @@ def render_report(rep: RunReport, cfg: dict) -> str:
     if ss.get("first_pages"):
         L += ["", f"翻页会话（S-18）：有笔记的首页 {ss['first_pages']} 次，其中拿到 search_id / search_session_id {ss.get('found', 0)} 次"
                   + (f"（在 {ss['found_at']} 那一层）" if ss.get("found_at") else "")
-                  + ("；没拿到的那份返回只留了键名骨架，见产物 session_probes。" if rep.session_probes else "。")]
+                  + (f"；没拿到的里面 {ss['half_pair']} 次只找到半对（两个键缺一个，当没拿到、不翻页）" if ss.get("half_pair") else "")
+                  + (f"；没拿到的那份返回只留了键名骨架，{_diag_hint('session_probes')}。" if rep.session_probes else "。")]
     if rep.detail_unparseable:
         L += ["", f"取全文返回里找不到正文 {rep.detail_unparseable} 篇（同一趟再碰到不再取）；其中连续 {DETAIL_GIVE_UP_RUNS} 趟都这样、"
                   f"这一趟记进 seen 以后不再取的 {rep.detail_given_up} 篇。"]
@@ -1782,7 +1888,14 @@ def render_report(rep: RunReport, cfg: dict) -> str:
         head = ("出错的（不进 seen，下次会再看）：" if not given_up else
                 f"出错的（标了「已记进 seen」的 {len(given_up)} 篇是连续 {DETAIL_GIVE_UP_RUNS} 趟取全文找不到正文、这一趟记进 seen 以后不再取的；"
                 f"其余不进 seen，下次会再看）：")
-        L += ["", head, ""] + [f"- {w}: {e}" + ("（已记进 seen，以后不再取）" if w in given_up else "") for w, e in rep.errors[:50]]
+
+        def err_line(w: str, e: str) -> str:
+            tail = "（已记进 seen，以后不再取）" if w in given_up else ""
+            if public and not w.startswith("search "):          # 笔记那一类的 where 是 note_id；搜索那一类是 config 里的关键词，公开
+                return f"- （一篇笔记）: {e.replace(w, '<note_id>') if w else e}{tail}"
+            return f"- {w}: {e}{tail}"
+
+        L += ["", head, ""] + [err_line(w, e) for w, e in rep.errors[:50]]
         if len(rep.errors) > 50:
             L.append(f"- …还有 {len(rep.errors) - 50} 条")
     if rep.kept_notes:

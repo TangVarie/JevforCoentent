@@ -504,6 +504,46 @@ def test_hidden_subset_runs_on_fail_even_without_visible_failures():
     assert dj3.para_mode == "none" and dj3.para_results == [] and dj3.calls == dj.calls - n_paras
 
 
+def test_hidden_only_skipped_when_not_recorded_and_no_plan_exit(monkeypatch, policy_cfg):
+    """D-235：写手工具那条（write=false）不落账本；这季暗题一道都不在修改单段级检查里时，「只判暗题」的逐段调用没有任何出口，
+    不发。对外视图、修改单逐字不变，只少段级那几次调用。落账本（write=true）和暗题碰得到修改单的季度，调用数不变。"""
+    from judge import loop as L
+    from judge.hidden import hidden_ids
+    ph, hf = B.load_bank(PH, name="platform_health_v0.1"), B.load_bank(HF2, name="human_feel_para_v0.2")
+    banks = {ph.name: ph, hf.name: hf}
+    n_paras = len(L._para_split(BODY))
+    jev = JevClient(mock=True)
+    q1 = hidden_ids(hf.name, hf.ids(), when=date(2027, 1, 2))      # 2027Q1：暗题不碰修改单的三项段级检查
+    q4 = hidden_ids(hf.name, hf.ids(), when=date(2026, 12, 17))    # 2026Q4：碰得到（总结收尾）
+    assert q1 and not q1 & set(L.PARA_PLAN_QIDS) and q4 & set(L.PARA_PLAN_QIDS)
+
+    def run(hidden, record):
+        dj = L.judge_draft(jev, {"title": "t", "body": BODY}, platform=ph, human=hf, hidden=hidden, record_hidden=record)
+        return dj, L.redact(dj, hidden), L.repair_plan(dj, banks, hidden=hidden)
+
+    old, old_view, old_plan = run(q1, True)                        # 改动前的口径 = 落账本那条
+    new, new_view, new_plan = run(q1, False)
+    assert not old.hard_fails and old.para_mode == "hidden_only" and len(old.para_results) == n_paras
+    assert new.para_mode == "none" and new.para_results == [] and new.calls == old.calls - n_paras
+    assert new_view == old_view and new_plan == old_plan            # 给写手看的东西逐字相同
+    keep, _, _ = run(q4, False)                                     # 暗题碰得到修改单：照判
+    assert keep.para_mode == "hidden_only" and keep.calls == old.calls
+    # HTTP：/judge_draft 把 write 原样传成 record_hidden
+    monkeypatch.setenv("JUDGE_MOCK", "1"); monkeypatch.setenv("JUDGE_API_KEY", "k")
+    from fastapi.testclient import TestClient
+    from judge import api as A
+    seen = []
+    real = A._judge_draft
+    monkeypatch.setattr(A, "_judge_draft", lambda *a, **kw: seen.append(kw["record_hidden"]) or real(*a, **kw))
+    monkeypatch.setattr(A, "_write_config_or_503", lambda: None)
+    monkeypatch.setattr(A, "_write_rows", lambda rows: len(rows))
+    c = TestClient(A.app); H = {"X-Judge-Key": "k"}
+    base = {"title": "t", "body": BODY, "subject_id": "v9", "project": "NRT"}
+    assert c.post("/judge_draft", json=base, headers=H).status_code == 200
+    assert c.post("/judge_draft", json=dict(base, write=True), headers=H).status_code == 200
+    assert seen == [False, True]
+
+
 def test_paragraph_and_hidden_rows_are_written_but_not_returned(monkeypatch, policy_cfg):
     monkeypatch.setenv("JUDGE_MOCK", "1"); monkeypatch.setenv("JUDGE_API_KEY", "k")
     from fastapi.testclient import TestClient
