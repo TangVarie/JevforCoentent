@@ -53,7 +53,8 @@ def main(argv: list) -> int:
     miss = missing_db_env()
     if miss:
         if in_github_actions():
-            print(f"::error::缺 {' / '.join(miss)}：不写库。rows 在这次的 artifact 里，配好密钥后手动跑本脚本补写", file=sys.stderr)
+            # rows 不当公开产物上传（带第三方作者昵称、user_id、正文；D-234）：job 红、cache 不存，下一趟重抓这批
+            print(f"::error::缺 {' / '.join(miss)}：不写库。job 红、state 不存，配好密钥后下一趟会重抓这批", file=sys.stderr)
             return 1
         print("没有 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY：不写库，rows 留给人经 SQL 编辑器跑")
         return 0
@@ -70,7 +71,8 @@ def main(argv: list) -> int:
         except Exception as exc:  # noqa: BLE001
             # 异常文本里万一带着 key (urllib 的 URLError 会回显请求头? 不会, 但 TV 审计 B-11 要求日志出口不赌) → 抹掉
             msg = str(exc).replace(key, "***REDACTED***")
-            print(f"{f}: 写库失败：{msg}。先确认 TV 已跑 notes_v1_17 / notes_v1_18；产物仍在 artifact 里可手工执行", file=sys.stderr)
+            print(f"{f}: 写库失败：{msg}。先确认 TV 已跑 notes_v1_17 / notes_v1_18；本机跑的产物（rows.json / 两份 SQL）还在、可手工执行，"
+                  "Actions 里不上传这些（公开仓），job 红、下一趟重抓这批", file=sys.stderr)
             return 1
         print(f"{f}: external_notes {n1} 行 · note_feature_answers {n2} 行（run {d.get('run_id')}）")
     return 0

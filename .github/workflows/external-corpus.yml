@@ -2,7 +2,10 @@ name: external-corpus
 # 每周一、周四 03:07 UTC（北京时间 11:07）各抓一次外部语料（2026-11-03 起；以前每周一一次）。量级和预算在 config/external_corpus.yaml，这里只管频率。
 # 一周两次是为了新帖早几天进书架：一个项目一个周期约一个月，等一周才见到新外部参考太慢。再密（每天）每月最坏要 130 多美元，而同一组关键词隔天搜大多是看过的帖。
 # 分钟故意不取 0：GitHub 整点的定时队列最挤、漂得最厉害（TV 的 daily-sync 02:17 实际 08:04–09:00 才起），错开一点。
-# 顺序：先查写库密钥（缺就红，一次付费调用都不发）→ 从 TV 拉已入库的外部笔记 id（第二道去重）→ 抓取 → 先上传产物（哪怕后面失败）→ 经 PostgREST 写库。
+# 顺序：先查写库密钥（缺就红，一次付费调用都不发）→ 从 TV 拉已入库的外部笔记 id（第二道去重）→ 抓取 → 经 PostgREST 写库 → 上传公开版报告（哪怕前面失败）。
+# 公开仓的 Actions 产物任何登录的 GitHub 用户都能下载（2026-12-17，D-234 ROC1.0 审查）：rows.json / kept.json / 两份 SQL 带第三方作者昵称、
+#   user_id、正文和笔记 id，一律不上传；只传 summary.md（计数和出错原因，不列笔记 id），保留 3 天。日志里打的也是这份公开版。
+#   写库失败照旧 job 红、cache 不存、下一趟重抓这批（多花一次钱，不丢），不再靠 artifact 手动补写。以前上传过的旧产物不在这里清（owner 的动作）。
 # ⚠️ 缺 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 时一开始就红（2026-11-04，审计 11-02 F16）。以前照样先花钱抓取、判定，写库那步打一行提示退 0、
 #   job 照绿、cache 把 seen state 存下来，下周这批被跳过，只剩 artifact 能手动重放。现在 known_ids / 写库两个脚本在 Actions 里缺密钥也退非零。
 # ⚠️ 写库失败让 job 红（2026-10-08，TV 审计 A-08）。以前这一步 continue-on-error：job 绿、actions/cache 把 run 步已经存好的
@@ -38,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60   # 11-30 抓取那一步用了 30 分 17 秒（11-27 补跑 33.5 分钟）：TikHub 慢的时候 40 分钟不够，超时 = cache 不存、库不写、钱白花（S-18）
     # run 那步另有自己的截止时间（scripts/external_corpus.py --deadline-min，默认开跑后 45 分钟）：到点按预算用完那条路收尾，产物和 state 照常写出，
-    # 给后面的上传产物和写库留出时间；job 超时只剩 pip / known ids 卡住这类兜底。
+    # 给后面的写库和上传公开版报告留出时间；job 超时只剩 pip / known ids 卡住这类兜底。
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -78,18 +81,18 @@ jobs:
           TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
         run: |
           mkdir -p out
-          python3 scripts/external_corpus.py --known-ids state/known_ids.txt --out out/report.md --sql out/answers.sql --notes-sql out/external_notes.sql --rows out/rows.json --raw out/kept.json
-      - name: upload products (even if a later step fails)
-        if: always() && hashFiles('out/**') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: "external-corpus-${{ github.run_id }}"
-          path: out
-          # 含补写所需的外部正文；诊断详情只留脱敏结构，恢复产物也只短期保存。
-          retention-days: 7
+          python3 scripts/external_corpus.py --known-ids state/known_ids.txt --out out/report.md --summary out/summary.md --sql out/answers.sql --notes-sql out/external_notes.sql --rows out/rows.json --raw out/kept.json
       - name: write to db via PostgREST (missing key or failed write makes the job red so the cache does not keep a seen-but-unwritten state; needs TV notes_v1_17 + v1_18)
         if: always() && github.event.inputs.dry_run != 'true' && hashFiles('out/rows.json') != ''
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python3 scripts/apply_rows.py out/rows.json
+      # 只传公开版报告：out/ 里别的文件（rows.json、kept.json、两份 SQL、带 id 的 report.md）留在 runner 上、跟着 job 结束删掉。
+      - name: upload public summary (counts only; no third-party authors, ids or text)
+        if: always() && hashFiles('out/summary.md') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: "external-corpus-${{ github.run_id }}"
+          path: out/summary.md
+          retention-days: 3

@@ -7,7 +7,9 @@
     的 state 存下来，账本没这批、known_ids 也没有，下周按 seen 跳过：那一周静默丢；
   · 定时跑在整点 —— GitHub 整点队列漂得最厉害；
   · 没有 concurrency 组 —— 手动触发撞上定时跑，两个 run 各恢复同一份 state、各花一遍钱、后存的 cache 盖掉先存的；
-  · 密钥挂在 job 级（pip install 那步也看得到）、dry_run / fresh_state 是自由文本（填 yes / 是 就真跑付费抓取）—— 2026-12-17 ROC1.0 审查。
+  · 密钥挂在 job 级（pip install 那步也看得到）、dry_run / fresh_state 是自由文本（填 yes / 是 就真跑付费抓取）—— 2026-12-17 ROC1.0 审查；
+  · 把 out/ 整个当产物上传 —— 公开仓的产物任何登录用户都能下载，rows.json / kept.json / 两份 SQL 带第三方作者昵称、user_id、
+    正文和笔记 id（D-234 ROC1.0 审查）。只许传公开版报告 out/summary.md，短期保存。
 """
 from __future__ import annotations
 
@@ -51,7 +53,7 @@ def test_db_write_failure_must_make_the_job_red():
     step = _write_step()
     assert not step.get("continue-on-error"), (
         "写库步不能 continue-on-error：job 绿 + cache 存下 seen state + 账本没这批 = 那一周静默丢（A-08）")
-    assert "always()" in str(step.get("if", "")), "产物上传之后仍要尝试写库（run 步 systemic 红时也写已有的行）"
+    assert "always()" in str(step.get("if", "")), "run 步 systemic 红时也要尝试写已有的行"
 
 
 def test_schedule_is_off_the_hour_and_twice_weekly():
@@ -109,3 +111,18 @@ def test_manual_switches_are_booleans_and_token_is_read_only():
         assert inputs[name].get("type") == "boolean" and inputs[name].get("default") is False, (
             f"{name} 要是布尔输入：自由文本填 yes / 是 都不等于 true，会真跑付费抓取")
     assert d.get("permissions") == {"contents": "read"}, "GITHUB_TOKEN 只给读权限"
+
+
+def test_only_the_public_summary_is_uploaded():
+    """公开产物只有 summary.md（计数和出错原因，不列笔记 id）：rows.json / kept.json / 两份 SQL / 带 id 的 report.md 都不上传（D-234）。
+    写库失败照旧 job 红、cache 不存、下一趟重抓，不靠产物补写。"""
+    steps = _doc()["jobs"]["crawl"]["steps"]
+    uploads = [s for s in steps if str(s.get("uses", "")).startswith("actions/upload-artifact@")]
+    assert len(uploads) == 1, "只该有一步上传产物"
+    up = uploads[0]["with"]
+    assert str(up["path"]).strip() == "out/summary.md", "只传公开版报告，别的产物带第三方作者、正文和笔记 id"
+    assert 1 <= int(up["retention-days"]) <= 3, "公开版报告也只短期保存"
+    assert "always()" in str(uploads[0].get("if", "")) and "out/summary.md" in str(uploads[0].get("if", ""))
+    run = _step_by_run("--known-ids state/known_ids.txt")["run"]
+    assert "--summary out/summary.md" in run, "抓取那步要写出公开版报告，上传的就是它"
+    assert steps.index(uploads[0]) > steps.index(_write_step()), "上传排在写库之后：不再是补写用的恢复产物"
