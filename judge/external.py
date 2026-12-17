@@ -52,7 +52,8 @@ DETAIL_SAMPLES = 3         # 每次运行留几份详情脱敏结构进产物，
 SEARCH_SAMPLES = 1         # 每次运行留几份「一条笔记都没认出来」的搜索原始返回进产物（脱敏），格式变了能直接看
 # S-18（2026-12-08）：12-07 那趟 33 个第 2 页里 32 个因「首页没有返回 search_id / search_session_id」跳过，而首页都是满的 20 条，
 # 不是「没有下一页」。官方文档只说翻页时回传首页给的这两个值，没说它们在返回的哪一层。下面这份探针只记【键名骨架】
-# （值一律换成类型和长度；不像字段名的键也换成占位），不记关键词、正文、账号；一趟留 SESSION_PROBES 份，进产物 session_probes。
+# （值一律换成类型和长度；不像字段名的键也换成占位），不记关键词、正文、账号；一趟留 SESSION_PROBES 份，进产物 session_probes
+# （本机 kept.json；Actions 上传的公开诊断 diag.json 里也有，见 public_diagnostics）。
 SESSION_PROBES = 1
 _PROBE_KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,40}")
 _PROBE_ID_LIKE = re.compile(r"[0-9A-Fa-f]{8,}")   # 像 id 的键（字母开头的十六进制 note_id / user_id 也算）一律换占位
@@ -749,6 +750,28 @@ def _key_skeleton(obj: Any, depth: int = 0) -> Any:
     return type(obj).__name__
 
 
+def _public_keys(obj: Any, depth: int = 0) -> Any:
+    """公开诊断用：键名照 S-18 探针换占位（像 id、中文、带符号的换成 <键>，撞名的只留第一个）；值原样，调用方先缩成类型 / 长度。"""
+    if depth > 12:
+        return "…"
+    if isinstance(obj, dict):
+        out: dict = {}
+        for k, v in obj.items():
+            name = _probe_key_name(k)
+            if name not in out:
+                out[name] = _public_keys(v, depth + 1)
+        return out
+    if isinstance(obj, list):
+        return [_public_keys(v, depth + 1) for v in obj]
+    return obj
+
+
+def _diag_hint(key: str) -> str:
+    """报告、::warning:: / ::error:: 里指人去哪看诊断（2026-12-17，D-234 ROC1.0 审查）：Actions 只上传 summary.md 和
+    公开诊断 diag.json（public_diagnostics），kept.json 留在 runner 上、跟着 job 删掉；本机跑 --raw 的 kept.json 里是同几份的完整版。"""
+    return f"见公开诊断 diag.json 的 {key}，本机跑另见 kept.json"
+
+
 def _app_session(root: Any) -> tuple[dict, str]:
     """app_v2 响应字段用驼峰，续页仍按 OpenAPI 传下划线。只读结果信封。"""
     obj = root
@@ -1234,7 +1257,7 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
                                         unparseable[n["note_id"]] = {"cat": name, "kw": kw}
                                     if detail_streak >= DETAIL_PROBE:
                                         raise DetailEndpointDown(f"连续 {DETAIL_PROBE} 篇取全文失败（TikHub 详情接口报错或返回里找不到正文），整次停；"
-                                                                 f"原始返回见产物 detail_samples")
+                                                                 f"返回结构{_diag_hint('detail_samples')}")
                                 elif rep.fetched > fetched_before:
                                     detail_streak = 0                       # 全文取到了、是后面 Jev 没判成：详情接口是好的
                                     fetched_ok.add(n["note_id"])            # 这一篇正文取得到：detail_fail 的连续断了
@@ -1297,7 +1320,7 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
         if s["candidates"]:
             continue
         if s["searched"] >= 2:
-            rep.warnings.append(f"{name}：搜了 {s['searched']} 页，一条笔记都没认出来（关键词失效，或 TikHub 搜索返回格式变了；原始返回见产物 search_samples）")
+            rep.warnings.append(f"{name}：搜了 {s['searched']} 页，一条笔记都没认出来（关键词失效，或 TikHub 搜索返回格式变了；返回结构{_diag_hint('search_samples')}）")
         elif s["searched"] == 0 and s["errors"]:
             rep.warnings.append(f"{name}：搜索全部出错（{s['errors']} 处），这个品类本次一条没搜到")
     # 单条失败继续跑是为了不丢一整周；但「全部失败」是系统性故障（密钥失效 / 供应商或 Jev 挂了），不能悄悄绿着
@@ -1306,7 +1329,7 @@ def run_once(cfg: dict, provider: TikHubClient, jev: JevClient, triage_bank: Ban
     elif rep.searched and rep.candidates == 0:
         # 每页都「成功」却一条都没认出来：几十页全是真空结果不现实，多半是返回格式变了或外壳 200 里包着上游失败；白付搜索费还一直绿着
         rep.systemic_failure = rep.systemic_failure or (f"{rep.searched} 页搜索都没认出一条笔记：TikHub 搜索返回格式变了或业务报错"
-                                                        f"（原始返回见产物 search_samples）")
+                                                        f"（返回结构{_diag_hint('search_samples')}）")
     elif rep.processed and rep.note_errors == rep.processed:
         rep.systemic_failure = rep.systemic_failure or f"{rep.processed} 条笔记的分诊 / 取全文 / 打标全部失败：Jev 或 TikHub 详情接口不可用"
     if jev_down and rep.judged == 0:                    # Jev 连续失败整次停、一篇都没入账本：系统性故障（job 红）；中途断掉只告警，已判完的照常入库
@@ -1805,6 +1828,21 @@ def render_reconciliation_report(reconciled: Mapping[str, Any]) -> str:
     return "\n".join(L)
 
 
+def public_diagnostics(rep: RunReport) -> dict:
+    """公开诊断（scripts/external_corpus.py --diag；2026-12-17，D-234 ROC1.0 审查）。公开仓的 Actions 产物任何登录用户都能下载，
+    workflow 只上传 summary.md 和这一份，kept.json 留在 runner 上；报告和告警里「见 diag.json」指的就是它。
+    只放本来就做成能公开的结构：session_stats、session_probes（S-18 键名骨架，不记关键词、正文、账号）、
+    detail_samples（F08 的类型加长度结构，去掉 note_id）、search_samples（同样缩成类型加长度，只留页码和排序，不留关键词和原文）。
+    键名一律照 S-18 探针换占位；不带笔记 id、作者昵称、user_id、正文。"""
+    return {
+        "session_stats": dict(rep.session_stats or {}),
+        "session_probes": [dict(p) for p in rep.session_probes],
+        "detail_samples": [{"raw": _public_keys(s.get("raw"))} for s in rep.detail_samples],
+        "search_samples": [{"page": s.get("page"), "sort_type": s.get("sort_type"), "raw": _public_keys(_detail_diagnostic(s.get("raw")))}
+                           for s in rep.search_samples],
+    }
+
+
 def render_report(rep: RunReport, cfg: dict, public: bool = False) -> str:
     """运行报告（md）。public=True 是公开版：出错列表不列笔记 id（原因里碰巧带的也换成 <note_id>），只留搜索位置和出错原因；
     给公开仓的 Actions 日志和公开产物用（2026-12-17，D-234 ROC1.0 审查，同 known_external_ids / TV check_public_log 口径）。
@@ -1841,7 +1879,7 @@ def render_report(rep: RunReport, cfg: dict, public: bool = False) -> str:
         L += ["", f"翻页会话（S-18）：有笔记的首页 {ss['first_pages']} 次，其中拿到 search_id / search_session_id {ss.get('found', 0)} 次"
                   + (f"（在 {ss['found_at']} 那一层）" if ss.get("found_at") else "")
                   + (f"；没拿到的里面 {ss['half_pair']} 次只找到半对（两个键缺一个，当没拿到、不翻页）" if ss.get("half_pair") else "")
-                  + ("；没拿到的那份返回只留了键名骨架，见产物 session_probes。" if rep.session_probes else "。")]
+                  + (f"；没拿到的那份返回只留了键名骨架，{_diag_hint('session_probes')}。" if rep.session_probes else "。")]
     if rep.detail_unparseable:
         L += ["", f"取全文返回里找不到正文 {rep.detail_unparseable} 篇（同一趟再碰到不再取）；其中连续 {DETAIL_GIVE_UP_RUNS} 趟都这样、"
                   f"这一趟记进 seen 以后不再取的 {rep.detail_given_up} 篇。"]

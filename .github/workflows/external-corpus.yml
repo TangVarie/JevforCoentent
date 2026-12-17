@@ -2,9 +2,10 @@ name: external-corpus
 # 每周一、周四 03:07 UTC（北京时间 11:07）各抓一次外部语料（2026-11-03 起；以前每周一一次）。量级和预算在 config/external_corpus.yaml，这里只管频率。
 # 一周两次是为了新帖早几天进书架：一个项目一个周期约一个月，等一周才见到新外部参考太慢。再密（每天）每月最坏要 130 多美元，而同一组关键词隔天搜大多是看过的帖。
 # 分钟故意不取 0：GitHub 整点的定时队列最挤、漂得最厉害（TV 的 daily-sync 02:17 实际 08:04–09:00 才起），错开一点。
-# 顺序：先查写库密钥（缺就红，一次付费调用都不发）→ 从 TV 拉已入库的外部笔记 id（第二道去重）→ 抓取 → 经 PostgREST 写库 → 上传公开版报告（哪怕前面失败）。
+# 顺序：先查写库密钥（缺就红，一次付费调用都不发）→ 从 TV 拉已入库的外部笔记 id（第二道去重）→ 抓取 → 经 PostgREST 写库 → 上传公开版报告和公开诊断（哪怕前面失败）。
 # 公开仓的 Actions 产物任何登录的 GitHub 用户都能下载（2026-12-17，D-234 ROC1.0 审查）：rows.json / kept.json / 两份 SQL 带第三方作者昵称、
-#   user_id、正文和笔记 id，一律不上传；只传 summary.md（计数和出错原因，不列笔记 id），保留 3 天。日志里打的也是这份公开版。
+#   user_id、正文和笔记 id，一律不上传；只传 summary.md（计数和出错原因，不列笔记 id）和 diag.json（S-18 键名骨架、翻页会话计数、
+#   详情和搜索返回的类型加长度结构，不带笔记 id、作者、正文；报告和告警里「见公开诊断 diag.json」指的就是它），保留 3 天。日志里打的也是公开版报告。
 #   写库失败照旧 job 红、cache 不存、下一趟重抓这批（多花一次钱，不丢），不再靠 artifact 手动补写。以前上传过的旧产物不在这里清（owner 的动作）。
 # ⚠️ 缺 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 时一开始就红（2026-11-04，审计 11-02 F16）。以前照样先花钱抓取、判定，写库那步打一行提示退 0、
 #   job 照绿、cache 把 seen state 存下来，下周这批被跳过，只剩 artifact 能手动重放。现在 known_ids / 写库两个脚本在 Actions 里缺密钥也退非零。
@@ -81,18 +82,20 @@ jobs:
           TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
         run: |
           mkdir -p out
-          python3 scripts/external_corpus.py --known-ids state/known_ids.txt --out out/report.md --summary out/summary.md --sql out/answers.sql --notes-sql out/external_notes.sql --rows out/rows.json --raw out/kept.json
+          python3 scripts/external_corpus.py --known-ids state/known_ids.txt --out out/report.md --summary out/summary.md --diag out/diag.json --sql out/answers.sql --notes-sql out/external_notes.sql --rows out/rows.json --raw out/kept.json
       - name: write to db via PostgREST (missing key or failed write makes the job red so the cache does not keep a seen-but-unwritten state; needs TV notes_v1_17 + v1_18)
         if: always() && github.event.inputs.dry_run != 'true' && hashFiles('out/rows.json') != ''
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python3 scripts/apply_rows.py out/rows.json
-      # 只传公开版报告：out/ 里别的文件（rows.json、kept.json、两份 SQL、带 id 的 report.md）留在 runner 上、跟着 job 结束删掉。
-      - name: upload public summary (counts only; no third-party authors, ids or text)
+      # 只传公开版报告和公开诊断：out/ 里别的文件（rows.json、kept.json、两份 SQL、带 id 的 report.md）留在 runner 上、跟着 job 结束删掉。
+      - name: upload public summary and diagnostics (counts and structure only; no third-party authors, ids or text)
         if: always() && hashFiles('out/summary.md') != ''
         uses: actions/upload-artifact@v4
         with:
           name: "external-corpus-${{ github.run_id }}"
-          path: out/summary.md
+          path: |
+            out/summary.md
+            out/diag.json
           retention-days: 3

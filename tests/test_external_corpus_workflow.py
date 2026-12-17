@@ -9,7 +9,7 @@
   · 没有 concurrency 组 —— 手动触发撞上定时跑，两个 run 各恢复同一份 state、各花一遍钱、后存的 cache 盖掉先存的；
   · 密钥挂在 job 级（pip install 那步也看得到）、dry_run / fresh_state 是自由文本（填 yes / 是 就真跑付费抓取）—— 2026-12-17 ROC1.0 审查；
   · 把 out/ 整个当产物上传 —— 公开仓的产物任何登录用户都能下载，rows.json / kept.json / 两份 SQL 带第三方作者昵称、user_id、
-    正文和笔记 id（D-234 ROC1.0 审查）。只许传公开版报告 out/summary.md，短期保存。
+    正文和笔记 id（D-234 ROC1.0 审查）。只许传公开版报告 out/summary.md 和公开诊断 out/diag.json，短期保存。
 """
 from __future__ import annotations
 
@@ -113,16 +113,16 @@ def test_manual_switches_are_booleans_and_token_is_read_only():
     assert d.get("permissions") == {"contents": "read"}, "GITHUB_TOKEN 只给读权限"
 
 
-def test_only_the_public_summary_is_uploaded():
-    """公开产物只有 summary.md（计数和出错原因，不列笔记 id）：rows.json / kept.json / 两份 SQL / 带 id 的 report.md 都不上传（D-234）。
-    写库失败照旧 job 红、cache 不存、下一趟重抓，不靠产物补写。"""
+def test_only_the_public_summary_and_diag_are_uploaded():
+    """公开产物只有 summary.md（计数和出错原因，不列笔记 id）和 diag.json（S-18 键名骨架等只有结构的诊断，报告和告警里指的就是它）：
+    rows.json / kept.json / 两份 SQL / 带 id 的 report.md 都不上传（D-234）。写库失败照旧 job 红、cache 不存、下一趟重抓，不靠产物补写。"""
     steps = _doc()["jobs"]["crawl"]["steps"]
     uploads = [s for s in steps if str(s.get("uses", "")).startswith("actions/upload-artifact@")]
     assert len(uploads) == 1, "只该有一步上传产物"
     up = uploads[0]["with"]
-    assert str(up["path"]).strip() == "out/summary.md", "只传公开版报告，别的产物带第三方作者、正文和笔记 id"
+    assert str(up["path"]).split() == ["out/summary.md", "out/diag.json"], "只传公开版报告和公开诊断，别的产物带第三方作者、正文和笔记 id"
     assert 1 <= int(up["retention-days"]) <= 3, "公开版报告也只短期保存"
     assert "always()" in str(uploads[0].get("if", "")) and "out/summary.md" in str(uploads[0].get("if", ""))
     run = _step_by_run("--known-ids state/known_ids.txt")["run"]
-    assert "--summary out/summary.md" in run, "抓取那步要写出公开版报告，上传的就是它"
+    assert "--summary out/summary.md" in run and "--diag out/diag.json" in run, "抓取那步要写出公开版报告和公开诊断，上传的就是它们"
     assert steps.index(uploads[0]) > steps.index(_write_step()), "上传排在写库之后：不再是补写用的恢复产物"
