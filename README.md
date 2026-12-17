@@ -1,6 +1,6 @@
 # judge —— BYWOOD 内容生产的共用判定服务（Jev）
 
-> 现状看 [HANDOFF.md](HANDOFF.md) 和 TV 的 `OPEN-ITEMS.md`。
+> 现状看 [HANDOFF.md](HANDOFF.md) 和 TV 的 `OPEN-ITEMS.md`；整个扶摇ROC 系统（五个仓）的 1.0 版本说明在 TV 的 [docs/roc-1.0-release.md](https://github.com/TangVarie/truth-vault/blob/main/docs/roc-1.0-release.md)。
 
 一句话：同一个模型（Jev）、同一套题库纪律、同一张账本（`truth_vault.note_feature_answers`），在内容生产的写前、写中、写后
 和数据飞轮的特征层、评论层、外部语料上做同一件事——把文字变成带概率、带证据句的闭集事实。它不写字，不解释理由，不判「会不会爆」。

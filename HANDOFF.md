@@ -1,6 +1,6 @@
 # JevforCoentent（Jev）交接（2026-12-09 起，12-15 收口更新）
 
-> **先读 TV 的 [docs/handoff-2026-12-09-four-repos.md](https://github.com/TangVarie/truth-vault/blob/main/docs/handoff-2026-12-09-four-repos.md)**：四个库的分工、等 owner 的、排了日子的都在那份里。待办只有一份，在 TV 的 `OPEN-ITEMS.md`；决定在 TV 的 `DECISIONS.md`。这一页只写 Jev 自己的。
+> **先读 TV 的 [docs/roc-1.0-release.md](https://github.com/TangVarie/truth-vault/blob/main/docs/roc-1.0-release.md)（扶摇ROC 1.0 版本说明，2026-12-17）**：五个仓各管什么、1.0 审查结论与修复、已知限制、等 owner 拍板的都在那份里；12-09 那份四库交接留作历史。待办只有一份，在 TV 的 `OPEN-ITEMS.md`；决定在 TV 的 `DECISIONS.md`。这一页只写 Jev 自己的。
 > 以前的交接（10 月到 12-07 换 jev-1.14.0）原样挪到了 [docs/history/HANDOFF-jev-2026-10-to-12-07.md](docs/history/HANDOFF-jev-2026-10-to-12-07.md)。
 
 ## 线上跑着什么
