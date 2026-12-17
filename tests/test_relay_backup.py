@@ -742,9 +742,9 @@ def test_health_relay_block(monkeypatch):
 
 
 # ── 三仓字节一致（硬约束 5）：judge/relay.py 与 truth-vault / autowriter 根目录的 relay_failover.py 是同一份文件 ──
-# 跨仓读不到别的仓，只能钉 sha256。目前只有本仓钉了：这个值是 2026-12-17 当时 TV、aw 两份 relay_failover.py 的 sha256（三份逐字节相同）。
-# TV、aw 那边暂时没有对应的守卫，所以这里只抓得到本仓单独改 judge/relay.py；TV 或 aw 单独改（或两仓同改、本仓没跟）这里照样绿，
-# 要靠改的人自己三仓同改。
+# 跨仓读不到别的仓，只能各钉各的 sha256：这个值是 2026-12-17 时三份逐字节相同的 sha256。三仓各钉同一个值——
+# TV 的 scripts/check_relay_failover.py §14、aw 的 tests/test_anthropic_relay_failover.py 和这里——任何一仓单独改都会在那一仓红。
+# 要改就三仓同改（同一份文件原样拷过去），三处 RELAY_FAILOVER_SHA256 一起换。
 RELAY_FAILOVER_SHA256 = "24d64272fee20d82a056bfed5a3ac7b6ca3f58c52653b365eb8ad495086a711e"
 
 
@@ -754,4 +754,4 @@ def test_relay_core_sha256_is_pinned_to_the_tv_aw_copies():
     assert got == RELAY_FAILOVER_SHA256, (
         f"judge/relay.py 的 sha256 变成了 {got}：这份和 truth-vault、autowriter 根目录的 relay_failover.py 必须逐字节一致。"
         "要改就三仓同改（同一份文件原样拷过去），再更新本文件的 RELAY_FAILOVER_SHA256"
-        "（目前只有本仓钉了这个值，TV、aw 没有对应常量，改完自己核三份 sha256 相同）")
+        "，并把 TV 的 scripts/check_relay_failover.py、aw 的 tests/test_anthropic_relay_failover.py 里同名常量一起换")
