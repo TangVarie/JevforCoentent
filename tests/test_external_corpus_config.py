@@ -21,6 +21,7 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -144,3 +145,29 @@ def test_monthly_note_cap_does_not_bound_full_text_pulls():
     assert {c: s["searched"] for c, s in nearly_full.per_category.items()} == {c: s["searched"] for c, s in fresh.per_category.items()}
     assert nearly_full.spent_usd == fresh.spent_usd > 0
     assert per_run in pulls.values(), f"至少一个品类要把单次 {per_run} 次取全文用满，才说明月上限没拦住：{pulls}"
+
+
+@pytest.mark.parametrize("provider", ["socialdatax", "other"])
+def test_cli_refuses_providers_other_than_tikhub(tmp_path, provider, capsys):
+    """抓取永远走 TikHubClient：provider 写成别家时照样花 TikHub 的钱，报告和对账却标成另一家（共享账户口径也跟着错），所以一开头就拒跑。"""
+    cfg = _cfg()
+    cfg["provider"] = provider
+    path = tmp_path / "cfg.yaml"
+    path.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        X.main(["--config", str(path), "--dry-run"])
+    assert "目前只实现 tikhub" in str(exc.value.code)
+    assert "计划：" not in capsys.readouterr().out, "拒跑要在算计划之前"
+
+
+@pytest.mark.parametrize("provider", ["tikhub", "TikHub", None])
+def test_cli_accepts_tikhub_and_the_default(tmp_path, provider, capsys):
+    cfg = _cfg()
+    if provider is None:
+        cfg.pop("provider", None)
+    else:
+        cfg["provider"] = provider
+    path = tmp_path / "cfg.yaml"
+    path.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    assert X.main(["--config", str(path), "--dry-run"]) is None
+    assert "计划：" in capsys.readouterr().out

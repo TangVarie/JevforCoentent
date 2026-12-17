@@ -133,6 +133,12 @@ def main(argv: list[str] | None = None):
         print(md)
         return
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    # 目前只实现了 tikhub（2026-12-17，ROC1.0 审查）：下面不管 provider 写什么都构造 TikHubClient、用 TIKHUB_API_KEY，
+    # provider 只进报告标签和对账口径（tikhub 默认按和 linkcheck 共用账户、余额差只计一次）。写成别家照样花 TikHub 的钱，
+    # 报告和对账却标成另一家，所以直接拒跑；要换供应商先在这里接上那一家的客户端。
+    provider_name = str((cfg or {}).get("provider") or "tikhub").strip().lower() or "tikhub"
+    if provider_name != "tikhub":
+        sys.exit(f"config 的 provider={provider_name!r}：目前只实现 tikhub（抓取永远走 TikHubClient），不跑")
     p = plan(cfg)
     cur_unit = "美元" if p["currency"] == "USD" else ("元" if p["currency"] == "CNY" else p["currency"])
     print(f"计划：{p['categories']} 个品类，搜索 {p['search_calls']} 页，最多取全文 {p['fetch_cap']} 篇，最坏花费 {p['worst_case']} {cur_unit}（上限 {p['budget']} {cur_unit}），本月最多留 {p['monthly_notes_cap']} 篇")
